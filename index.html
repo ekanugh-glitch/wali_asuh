@@ -8,11 +8,11 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
   <style>
     :root { --primary: #0d47a1; --accent: #1565c0; --bg: #f4f6f9; }
-    body { background-color: var(--bg); padding-bottom: 85px; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); padding-bottom: 90px; font-family: system-ui, -apple-system, sans-serif; }
     .app-header { background: linear-gradient(135deg, #0d47a1, #1976d2); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 1020; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #dee2e6; display: flex; justify-content: space-around; padding: 6px 0; z-index: 1030; box-shadow: 0 -2px 8px rgba(0,0,0,0.06); }
-    .nav-btn { border: none; background: none; color: #6c757d; font-size: 11px; display: flex; flex-direction: column; align-items: center; padding: 4px 8px; }
-    .nav-btn i { font-size: 20px; margin-bottom: 2px; }
+    .nav-btn { border: none; background: none; color: #6c757d; font-size: 10px; display: flex; flex-direction: column; align-items: center; padding: 4px 4px; flex: 1; }
+    .nav-btn i { font-size: 18px; margin-bottom: 2px; }
     .nav-btn.active { color: var(--primary); font-weight: 700; }
     .card-custom { border: none; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 12px; }
     .badge-kasus { background-color: #dc3545; }
@@ -23,6 +23,7 @@
     .status-pill.active-sakit { background: #ffc107; color: #000; border-color: #ffc107; }
     .status-pill.active-alfa { background: #dc3545; color: #fff; border-color: #dc3545; }
     #loader { position: fixed; inset: 0; background: rgba(255,255,255,0.88); z-index: 2000; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+    pre.wa-preview { background: #eef7f0; border: 1px solid #b7e4c7; border-radius: 10px; padding: 10px; font-size: 12px; white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
   </style>
 </head>
 <body>
@@ -60,8 +61,8 @@
       </div>
       <div class="col-4">
         <div class="card card-custom p-2 text-center">
-          <div class="small text-muted">Masalah Aktif</div>
-          <div class="fs-4 fw-bold text-warning" id="stat-masalah">0</div>
+          <div class="small text-muted">Sakit Aktif</div>
+          <div class="fs-4 fw-bold text-warning" id="stat-sakit">0</div>
         </div>
       </div>
     </div>
@@ -156,47 +157,130 @@
     </div>
   </div>
 
-  <!-- TAB 3: CEKLIS KEHADIRAN -->
+  <!-- TAB 3: CEKLIS KEHADIRAN REAL-TIME & REKAP WA -->
   <div id="tab-absen" class="tab-section d-none">
     <div class="card card-custom p-3">
-      <h6 class="fw-bold text-primary mb-2"><i class="bi bi-check2-square"></i> Ceklis Kehadiran Kegiatan</h6>
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold text-primary mb-0"><i class="bi bi-check2-square"></i> Ceklis Kehadiran Real-Time</h6>
+        <span class="badge bg-success-subtle text-success border border-success-subtle" id="absen-live-badge">Live</span>
+      </div>
+
       <div class="row g-2 mb-2">
         <div class="col-6">
-          <label class="form-label small fw-semibold">Tanggal</label>
-          <input type="date" class="form-control form-control-sm" id="absen-tanggal">
+          <label class="form-label small fw-semibold">Tanggal (Bisa Pilih Tanggal Lalu)</label>
+          <input type="date" class="form-control form-control-sm" id="absen-tanggal" onchange="syncRiwayatTanggalDropdown(); renderChecklistSiswa();">
         </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Riwayat Tanggal Tersimpan</label>
+          <select class="form-select form-select-sm" id="absen-riwayat-tanggal" onchange="pilihTanggalRiwayat()">
+            <option value="">-- Tanggal Tersimpan --</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row g-2 mb-2">
         <div class="col-6">
           <label class="form-label small fw-semibold">Pilih Kamar</label>
           <select class="form-select form-select-sm" id="absen-kamar" onchange="renderChecklistSiswa()"></select>
         </div>
+        <div class="col-6">
+          <label class="form-label small fw-semibold">Kegiatan Asrama</label>
+          <select class="form-select form-select-sm" id="absen-kegiatan" onchange="renderChecklistSiswa()">
+            <option value="Sholat Subuh">Sholat Subuh</option>
+            <option value="Apel Pagi & Kebersihan Kamar">Apel Pagi & Kebersihan Kamar</option>
+            <option value="Sholat Maghrib">Sholat Maghrib</option>
+            <option value="Belajar Malam">Belajar Malam</option>
+            <option value="Apel Malam & Pengecekan Kamar">Apel Malam & Pengecekan Kamar</option>
+            <option value="Olahraga / Kegiatan Khusus">Olahraga / Kegiatan Khusus</option>
+          </select>
+        </div>
       </div>
-      <div class="mb-2">
-        <label class="form-label small fw-semibold">Kegiatan Asrama</label>
-        <select class="form-select form-select-sm" id="absen-kegiatan">
-          <option value="Sholat Subuh">Sholat Subuh</option>
-          <option value="Apel Pagi & Kebersihan Kamar">Apel Pagi & Kebersihan Kamar</option>
-          <option value="Sholat Maghrib">Sholat Maghrib</option>
-          <option value="Belajar Malam">Belajar Malam</option>
-          <option value="Apel Malam & Pengecekan Kamar">Apel Malam & Pengecekan Kamar</option>
-          <option value="Olahraga / Kegiatan Khusus">Olahraga / Kegiatan Khusus</option>
-        </select>
-      </div>
-      <div class="d-flex justify-content-between align-items-center mt-2">
+
+      <div class="d-flex justify-content-between align-items-center mt-2 gap-2 flex-wrap">
         <button type="button" class="btn btn-outline-success btn-sm" onclick="setAllHadir()">Tandai Semua Hadir</button>
+        <button type="button" class="btn btn-success btn-sm fw-semibold" data-bs-toggle="modal" data-bs-target="#modalSalinWA" onclick="updatePreviewWA()">
+          <i class="bi bi-whatsapp"></i> Salin Ceklis ke WA
+        </button>
         <span class="small text-muted" id="absen-counter">0 siswa</span>
       </div>
     </div>
 
     <div id="list-checklist"></div>
-    <button type="button" class="btn btn-success w-100 fw-bold py-2 mt-2" onclick="submitAbsensi()"><i class="bi bi-cloud-upload"></i> Simpan Presensi Kegiatan</button>
+    <button type="button" class="btn btn-primary w-100 fw-bold py-2 mt-2" onclick="submitAbsensi()">
+      <i class="bi bi-cloud-upload"></i> Simpan / Perbarui Presensi
+    </button>
   </div>
 
-  <!-- TAB 4: PROFIL SISWA & RIWAYAT KELUARGA -->
+  <!-- TAB 4: PROFIL SISWA, RIWAYAT KELUARGA & RIWAYAT SAKIT -->
   <div id="tab-siswa" class="tab-section d-none">
-    <div class="mb-2">
+    <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
       <input type="text" class="form-control" id="search-siswa" placeholder="Cari nama siswa atau kamar..." oninput="renderDaftarSiswa()">
+      <button type="button" class="btn btn-danger btn-sm text-nowrap fw-semibold" onclick="bukaModalSakit()">
+        <i class="bi bi-heart-pulse"></i> Catat Sakit
+      </button>
     </div>
     <div id="list-profil-siswa"></div>
+  </div>
+
+  <!-- TAB 5: PENDAMPINGAN SISWA (RS & KEGIATAN LAINNYA) -->
+  <div id="tab-damping" class="tab-section d-none">
+    <div class="card card-custom p-3">
+      <h6 class="fw-bold text-primary mb-3"><i class="bi bi-hospital"></i> Form Pendampingan Siswa (RS / Kegiatan)</h6>
+      <form id="form-pendampingan" onsubmit="submitPendampingan(event)">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Filter Kamar</label>
+          <select class="form-select form-select-sm" id="damping-filter-kamar" onchange="filterDropdownSiswaDamping()"></select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Pilih Siswa *</label>
+          <select class="form-select" id="damping-siswa" required></select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Jenis Pendampingan *</label>
+            <select class="form-select" id="damping-jenis" required>
+              <option value="Pendampingan Rumah Sakit / Puskesmas">Pendampingan Rumah Sakit / Puskesmas</option>
+              <option value="Pendampingan Lomba / Kegiatan Luar">Pendampingan Lomba / Kegiatan Luar</option>
+              <option value="Kunjungan Rumah / Keluarga">Kunjungan Rumah / Keluarga</option>
+              <option value="Pendampingan Konseling / BK / Psikolog">Pendampingan Konseling / BK / Psikolog</option>
+              <option value="Kegiatan Asrama Lainnya">Kegiatan Asrama Lainnya</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Lokasi / Tempat *</label>
+            <input type="text" class="form-control" id="damping-lokasi" placeholder="Misal: RSUD / Puskesmas / Gor" required>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-7">
+            <label class="form-label small fw-semibold">Tanggal</label>
+            <input type="date" class="form-control" id="damping-tanggal" required>
+          </div>
+          <div class="col-5">
+            <label class="form-label small fw-semibold">Waktu (WIB)</label>
+            <input type="time" class="form-control" id="damping-waktu" required>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Kondisi Siswa / Kronologi Pendampingan *</label>
+          <textarea class="form-control" id="damping-kondisi" rows="3" placeholder="Catat kondisi kesehatan / jalannya kegiatan pendampingan..." required></textarea>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Tindakan / Diagnosa / Hasil Pendampingan *</label>
+          <textarea class="form-control" id="damping-hasil" rows="2" placeholder="Diagnosa dokter / obat / hasil kegiatan..." required></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Rencana Tindak Lanjut (RTL)</label>
+          <input type="text" class="form-control" id="damping-rtl" placeholder="Kontrol lanjutan, pemantauan obat, dll.">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan & Siapkan Laporan WA</button>
+      </form>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="fw-bold mb-0">Riwayat Pendampingan Terbaru</h6>
+    </div>
+    <div id="list-pendampingan"></div>
   </div>
 
 </div>
@@ -236,16 +320,149 @@
         <hr>
         <div class="mb-2">
           <label class="form-label small fw-bold text-primary">Riwayat Keluarga (Susunan & Pengasuhan)</label>
-          <textarea class="form-control form-control-sm" id="edit-riwayat-keluarga" rows="2" placeholder="Misal: Orang tua berpisah, siswa tinggal bersama nenek..."></textarea>
+          <textarea class="form-control form-control-sm" id="edit-riwayat-keluarga" rows="2"></textarea>
         </div>
         <div class="mb-2">
           <label class="form-label small fw-bold text-danger">Permasalahan Keluarga di Rumah Sebelum Berasrama</label>
-          <textarea class="form-control form-control-sm" id="edit-masalah-pra" rows="3" placeholder="Catat dinamika/masalah di rumah sebelum masuk asrama sebagai konteks pendampingan..."></textarea>
+          <textarea class="form-control form-control-sm" id="edit-masalah-pra" rows="3"></textarea>
+        </div>
+        <hr>
+        <div class="mb-1">
+          <label class="form-label small fw-bold text-dark"><i class="bi bi-heart-pulse text-danger"></i> Riwayat Sakit Siswa</label>
+          <div id="modal-riwayat-sakit-list" class="small bg-light p-2 rounded border"></div>
         </div>
       </div>
       <div class="modal-footer py-2">
         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
         <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="simpanProfilKeluarga()">Simpan Profil</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Pencatatan Riwayat Sakit -->
+<div class="modal fade" id="modalSakit" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-danger text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-heart-pulse"></i> Catat Riwayat Sakit Siswa</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-sakit" onsubmit="submitRiwayatSakit(event)">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Pilih Siswa *</label>
+            <select class="form-select form-select-sm" id="sakit-siswa" required></select>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Tanggal Mulai Sakit *</label>
+              <input type="date" class="form-control form-control-sm" id="sakit-tgl-mulai" required>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Tanggal Sembuh (Opsional)</label>
+              <input type="date" class="form-control form-control-sm" id="sakit-tgl-sembuh">
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <label class="form-label small fw-semibold">Keluhan / Gejala / Diagnosa *</label>
+              <input type="text" class="form-control form-control-sm" id="sakit-keluhan" placeholder="Misal: Demam, batuk, pusing" required>
+            </div>
+            <div class="col-5">
+              <label class="form-label small fw-semibold">Status</label>
+              <select class="form-select form-select-sm" id="sakit-status">
+                <option value="Dalam Perawatan">Dalam Perawatan</option>
+                <option value="Sembuh">Sembuh</option>
+                <option value="Dirujuk / RS">Dirujuk / RS</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Tindakan / Obat / Perawatan *</label>
+            <textarea class="form-control form-control-sm" id="sakit-tindakan" rows="2" placeholder="Obat yang diberikan, istirahat kamar, atau rujukan..." required></textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Keterangan Tambahan</label>
+            <input type="text" class="form-control form-control-sm" id="sakit-ket" placeholder="Catatan tambahan wali asuh...">
+          </div>
+          <button type="submit" class="btn btn-danger w-100 btn-sm fw-bold py-2">Simpan Riwayat Sakit</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Salin Ceklis Kehadiran ke WhatsApp -->
+<div class="modal fade" id="modalSalinWA" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-whatsapp"></i> Rekap Ceklis Kehadiran untuk WhatsApp</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Tanggal Kegiatan</label>
+            <input type="date" class="form-control form-control-sm" id="wa-absen-tanggal" onchange="updatePreviewWA()">
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Jenis Kegiatan</label>
+            <select class="form-select form-select-sm" id="wa-absen-kegiatan" onchange="updatePreviewWA()">
+              <option value="">Semua Kegiatan</option>
+              <option value="Sholat Subuh">Sholat Subuh</option>
+              <option value="Apel Pagi & Kebersihan Kamar">Apel Pagi & Kebersihan Kamar</option>
+              <option value="Sholat Maghrib">Sholat Maghrib</option>
+              <option value="Belajar Malam">Belajar Malam</option>
+              <option value="Apel Malam & Pengecekan Kamar">Apel Malam & Pengecekan Kamar</option>
+              <option value="Olahraga / Kegiatan Khusus">Olahraga / Kegiatan Khusus</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Filter Kelas</label>
+            <select class="form-select form-select-sm" id="wa-absen-kelas" onchange="updatePreviewWA()"></select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Jenis Kelamin</label>
+            <select class="form-select form-select-sm" id="wa-absen-jk" onchange="updatePreviewWA()">
+              <option value="">Semua Jenis Kelamin</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+        </div>
+        <label class="form-label small fw-semibold">Pratinjau Teks WhatsApp:</label>
+        <pre class="wa-preview" id="wa-absen-preview"></pre>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="salinTeksWA('wa-absen-preview')">
+          <i class="bi bi-clipboard-check"></i> Salin Teks WA
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Laporan Pendampingan WhatsApp -->
+<div class="modal fade" id="modalLaporanDampingWA" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-whatsapp"></i> Laporan Pendampingan (Siap Kirim WA)</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <pre class="wa-preview" id="wa-damping-preview"></pre>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="salinTeksWA('wa-damping-preview')">
+          <i class="bi bi-clipboard-check"></i> Salin Laporan WA
+        </button>
       </div>
     </div>
   </div>
@@ -290,9 +507,10 @@
 <!-- Bottom Navigation -->
 <div class="bottom-nav">
   <button type="button" class="nav-btn active" id="nav-home" onclick="switchTab('home')"><i class="bi bi-house-door"></i>Beranda</button>
-  <button type="button" class="nav-btn" id="nav-catat" onclick="switchTab('catat')"><i class="bi bi-journal-medical"></i>Masalah/Kasus</button>
+  <button type="button" class="nav-btn" id="nav-catat" onclick="switchTab('catat')"><i class="bi bi-journal-medical"></i>Kasus</button>
   <button type="button" class="nav-btn" id="nav-absen" onclick="switchTab('absen')"><i class="bi bi-check2-circle"></i>Ceklis</button>
-  <button type="button" class="nav-btn" id="nav-siswa" onclick="switchTab('siswa')"><i class="bi bi-people"></i>Data Siswa</button>
+  <button type="button" class="nav-btn" id="nav-siswa" onclick="switchTab('siswa')"><i class="bi bi-people"></i>Siswa/Sakit</button>
+  <button type="button" class="nav-btn" id="nav-damping" onclick="switchTab('damping')"><i class="bi bi-hospital"></i>Damping</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
@@ -300,7 +518,17 @@
   // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) DARI GOOGLE APPS SCRIPT ANDA
   const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzgjSmwqCxyP2NIK5qWr7gwEJt_80xpW5EzN6UxVu0M4xUr7A_S2ibAJwV3ZspQ_UkK/exec';
 
-  let APP_DATA = { siswa: [], logs: [], absenSummary: {}, config: {} };
+  let APP_DATA = {
+    siswa: [],
+    logs: [],
+    absenSummary: {},
+    attendanceRecords: [],
+    tanggalList: [],
+    kegiatanList: [],
+    riwayatSakit: [],
+    pendampinganList: [],
+    config: {}
+  };
   let checklistState = {};
 
   window.onload = () => {
@@ -309,6 +537,10 @@
     document.getElementById('input-tanggal').value = today;
     document.getElementById('input-waktu').value = nowTime;
     document.getElementById('absen-tanggal').value = today;
+    document.getElementById('wa-absen-tanggal').value = today;
+    document.getElementById('sakit-tgl-mulai').value = today;
+    document.getElementById('damping-tanggal').value = today;
+    document.getElementById('damping-waktu').value = nowTime;
     loadData();
   };
 
@@ -326,6 +558,9 @@
     document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.remove('d-none');
     document.getElementById('nav-' + tab).classList.add('active');
+    if (tab === 'absen') {
+      renderChecklistSiswa();
+    }
   }
 
   function checkWebAppUrl() {
@@ -357,16 +592,20 @@
   }
 
   async function loadData() {
-    showLoader('Menyinkronkan data...');
+    showLoader('Menyinkronkan data real-time...');
     try {
       const res = await apiGetData();
       APP_DATA = res;
       document.getElementById('pdf-nama-wali').value = (res.config && res.config.namaWaliAsuh) || '';
-      populateKamarFilters();
+      populateFilters();
+      syncRiwayatTanggalDropdown();
       renderDashboard();
       filterDropdownSiswa();
+      filterDropdownSiswaDamping();
+      populateSakitSiswaDropdown();
       renderChecklistSiswa();
       renderDaftarSiswa();
+      renderPendampingan();
     } catch (err) {
       alert('Gagal memuat data: ' + err.message);
     } finally {
@@ -374,20 +613,64 @@
     }
   }
 
-  function populateKamarFilters() {
+  /**
+   * Format label kamar: tambahkan keterangan kelas kecuali kamar SD
+   */
+  function formatKamarLabel(kamar) {
+    if (!kamar) return '';
+    const isSD = /\bSD\b/i.test(kamar) || kamar.toUpperCase().startsWith('SD ');
+    if (isSD) return kamar;
+    const kelasDiKamar = [...new Set(
+      APP_DATA.siswa
+        .filter(s => s.kamar === kamar && s.kelas)
+        .map(s => s.kelas)
+    )].sort();
+    if (kelasDiKamar.length === 0) return kamar;
+    return `${kamar} (Kelas ${kelasDiKamar.join(', ')})`;
+  }
+
+  function populateFilters() {
     const kamars = [...new Set(APP_DATA.siswa.map(s => s.kamar).filter(Boolean))].sort();
-    const optHtml = '<option value="">Semua Kamar</option>' + kamars.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
-    document.getElementById('input-filter-kamar').innerHTML = optHtml;
-    document.getElementById('absen-kamar').innerHTML = kamars.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+    const allOpt = '<option value="">Semua Kamar</option>' + kamars.map(k =>
+      `<option value="${escapeHtml(k)}">${escapeHtml(formatKamarLabel(k))}</option>`
+    ).join('');
+    const kamarOnlyOpt = kamars.map(k =>
+      `<option value="${escapeHtml(k)}">${escapeHtml(formatKamarLabel(k))}</option>`
+    ).join('');
+
+    document.getElementById('input-filter-kamar').innerHTML = allOpt;
+    document.getElementById('damping-filter-kamar').innerHTML = allOpt;
+    document.getElementById('absen-kamar').innerHTML = kamarOnlyOpt;
+
+    const kelasList = [...new Set(APP_DATA.siswa.map(s => s.kelas).filter(Boolean))].sort();
+    document.getElementById('wa-absen-kelas').innerHTML = '<option value="">Semua Kelas</option>' +
+      kelasList.map(kl => `<option value="${escapeHtml(kl)}">${escapeHtml(kl)}</option>`).join('');
+  }
+
+  function syncRiwayatTanggalDropdown() {
+    const sel = document.getElementById('absen-riwayat-tanggal');
+    const currentTgl = document.getElementById('absen-tanggal').value;
+    const dates = APP_DATA.tanggalList || [];
+    sel.innerHTML = '<option value="">-- Riwayat Tanggal Tersimpan --</option>' +
+      dates.map(d => `<option value="${escapeHtml(d)}" ${d === currentTgl ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('');
+  }
+
+  function pilihTanggalRiwayat() {
+    const chosen = document.getElementById('absen-riwayat-tanggal').value;
+    if (!chosen) return;
+    document.getElementById('absen-tanggal').value = chosen;
+    document.getElementById('wa-absen-tanggal').value = chosen;
+    renderChecklistSiswa();
   }
 
   function renderDashboard() {
     document.getElementById('stat-siswa').innerText = APP_DATA.siswa.length;
     document.getElementById('stat-kasus').innerText = APP_DATA.logs.filter(l => l.tipe === 'Kasus Khusus' && l.statusTL !== 'Selesai').length;
-    document.getElementById('stat-masalah').innerText = APP_DATA.logs.filter(l => l.tipe === 'Masalah Harian' && l.statusTL !== 'Selesai').length;
+    const sakitAktif = (APP_DATA.riwayatSakit || []).filter(r => r.statusSakit !== 'Sembuh').length;
+    document.getElementById('stat-sakit').innerText = sakitAktif;
 
     const container = document.getElementById('list-laporan');
-    if (APP_DATA.logs.length === 0) {
+    if (!APP_DATA.logs.length) {
       container.innerHTML = '<div class="text-center text-muted small py-4">Belum ada catatan masalah atau kasus.</div>';
       return;
     }
@@ -419,6 +702,20 @@
     const filtered = kamar ? APP_DATA.siswa.filter(s => s.kamar === kamar) : APP_DATA.siswa;
     document.getElementById('input-siswa').innerHTML = filtered.map(s =>
       `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`
+    ).join('');
+  }
+
+  function filterDropdownSiswaDamping() {
+    const kamar = document.getElementById('damping-filter-kamar').value;
+    const filtered = kamar ? APP_DATA.siswa.filter(s => s.kamar === kamar) : APP_DATA.siswa;
+    document.getElementById('damping-siswa').innerHTML = filtered.map(s =>
+      `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`
+    ).join('');
+  }
+
+  function populateSakitSiswaDropdown(selectedId = '') {
+    document.getElementById('sakit-siswa').innerHTML = APP_DATA.siswa.map(s =>
+      `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`
     ).join('');
   }
 
@@ -461,31 +758,54 @@
     }
   }
 
-  // --- CEKLIS KEHADIRAN ---
+  // --- CEKLIS KEHADIRAN REAL-TIME ---
   function renderChecklistSiswa() {
     const kamar = document.getElementById('absen-kamar').value;
+    const tanggal = document.getElementById('absen-tanggal').value;
+    const kegiatan = document.getElementById('absen-kegiatan').value;
+    document.getElementById('wa-absen-tanggal').value = tanggal;
+    document.getElementById('wa-absen-kegiatan').value = kegiatan;
+
     const list = APP_DATA.siswa.filter(s => s.kamar === kamar);
     document.getElementById('absen-counter').innerText = `${list.length} siswa`;
+
+    // Cari data presensi tersimpan untuk tanggal + kegiatan yang dipilih
+    const savedMap = {};
+    (APP_DATA.attendanceRecords || []).forEach(rec => {
+      if (rec.tanggal === tanggal && rec.kegiatan === kegiatan) {
+        savedMap[rec.idSiswa] = rec;
+      }
+    });
+
+    const hasSaved = Object.keys(savedMap).length > 0;
+    document.getElementById('absen-live-badge').innerText = hasSaved
+      ? `Tersimpan (${tanggal})`
+      : `Belum Tersimpan (${tanggal})`;
+
     checklistState = {};
 
     document.getElementById('list-checklist').innerHTML = list.map(s => {
-      checklistState[s.id] = { status: 'Hadir', keterangan: '' };
+      const saved = savedMap[s.id];
+      const initialStatus = saved ? saved.status : 'Hadir';
+      const initialKet = saved ? (saved.keterangan || '') : '';
+      checklistState[s.id] = { status: initialStatus, keterangan: initialKet };
       const sid = escapeHtml(s.id);
+
       return `
         <div class="card card-custom p-2 mb-2">
           <div class="d-flex justify-content-between align-items-center">
             <div>
               <div class="fw-bold small">${escapeHtml(s.nama)}</div>
-              <div class="text-muted" style="font-size:11px;">${escapeHtml(s.kelas)}</div>
+              <div class="text-muted" style="font-size:11px;">${escapeHtml(s.kelas)} • ${escapeHtml(s.jk)} ${saved ? '<span class="text-success fw-semibold">• Tersimpan</span>' : ''}</div>
             </div>
             <div class="d-flex gap-1">
-              <span class="status-pill active-hadir" id="pill-${sid}-Hadir" onclick="setStatusAbsen('${sid}', 'Hadir')">H</span>
-              <span class="status-pill" id="pill-${sid}-Izin" onclick="setStatusAbsen('${sid}', 'Izin')">I</span>
-              <span class="status-pill" id="pill-${sid}-Sakit" onclick="setStatusAbsen('${sid}', 'Sakit')">S</span>
-              <span class="status-pill" id="pill-${sid}-Alfa" onclick="setStatusAbsen('${sid}', 'Alfa')">A</span>
+              <span class="status-pill ${initialStatus === 'Hadir' ? 'active-hadir' : ''}" id="pill-${sid}-Hadir" onclick="setStatusAbsen('${sid}', 'Hadir')">H</span>
+              <span class="status-pill ${initialStatus === 'Izin' ? 'active-izin' : ''}" id="pill-${sid}-Izin" onclick="setStatusAbsen('${sid}', 'Izin')">I</span>
+              <span class="status-pill ${initialStatus === 'Sakit' ? 'active-sakit' : ''}" id="pill-${sid}-Sakit" onclick="setStatusAbsen('${sid}', 'Sakit')">S</span>
+              <span class="status-pill ${initialStatus === 'Alfa' ? 'active-alfa' : ''}" id="pill-${sid}-Alfa" onclick="setStatusAbsen('${sid}', 'Alfa')">A</span>
             </div>
           </div>
-          <input type="text" class="form-control form-control-sm mt-2 d-none" id="ket-${sid}" placeholder="Keterangan tidak hadir..." oninput="checklistState['${sid}'].keterangan = this.value">
+          <input type="text" class="form-control form-control-sm mt-2 ${initialStatus === 'Hadir' ? 'd-none' : ''}" id="ket-${sid}" value="${escapeHtml(initialKet)}" placeholder="Keterangan izin/sakit/alfa..." oninput="checklistState['${sid}'].keterangan = this.value">
         </div>
       `;
     }).join('');
@@ -512,7 +832,7 @@
   async function submitAbsensi() {
     const kamar = document.getElementById('absen-kamar').value;
     const list = APP_DATA.siswa.filter(s => s.kamar === kamar);
-    if (list.length === 0) return;
+    if (!list.length) return;
 
     const payload = {
       tanggal: document.getElementById('absen-tanggal').value,
@@ -527,7 +847,7 @@
       }))
     };
 
-    showLoader('Menyimpan presensi...');
+    showLoader('Menyimpan / memperbarui presensi...');
     try {
       const res = await apiPost('saveCeklisKehadiran', payload);
       alert(res.message || 'Presensi berhasil disimpan.');
@@ -538,30 +858,85 @@
     }
   }
 
-  // --- DATA SISWA & KELUARGA ---
+  // --- SALIN CEKLIS KEHADIRAN KE WHATSAPP ---
+  function updatePreviewWA() {
+    const tgl = document.getElementById('wa-absen-tanggal').value;
+    const keg = document.getElementById('wa-absen-kegiatan').value;
+    const kelas = document.getElementById('wa-absen-kelas').value;
+    const jk = document.getElementById('wa-absen-jk').value;
+
+    const filteredRecords = (APP_DATA.attendanceRecords || []).filter(r => {
+      if (tgl && r.tanggal !== tgl) return false;
+      if (keg && r.kegiatan !== keg) return false;
+      if (kelas && r.kelas !== kelas) return false;
+      if (jk && r.jk.toLowerCase() !== jk.toLowerCase()) return false;
+      return true;
+    });
+
+    const hadir = filteredRecords.filter(r => r.status === 'Hadir');
+    const izin = filteredRecords.filter(r => r.status === 'Izin');
+    const sakit = filteredRecords.filter(r => r.status === 'Sakit');
+    const alfa = filteredRecords.filter(r => r.status === 'Alfa');
+
+    const lines = [
+      `*REKAP KEHADIRAN ASRAMA SRT 2 SURABAYA*`,
+      `Tanggal : ${tgl || 'Semua Tanggal'}`,
+      `Kegiatan : ${keg || 'Semua Kegiatan'}`,
+      `Kelas : ${kelas || 'Semua Kelas'}`,
+      `Jenis Kelamin : ${jk || 'Semua'}`,
+      `---------------------------`,
+      `Hadir : ${hadir.length} | Izin : ${izin.length} | Sakit : ${sakit.length} | Alfa : ${alfa.length}`,
+      `Total Tercatat : ${filteredRecords.length}`
+    ];
+
+    const nonHadir = [...izin, ...sakit, ...alfa];
+    if (nonHadir.length > 0) {
+      lines.push(``, `*Rincian Tidak Hadir:*`);
+      nonHadir.forEach((item, idx) => {
+        const ketText = item.keterangan ? ` (${item.keterangan})` : '';
+        lines.push(`${idx + 1}. ${item.nama} [${item.kelas}] - *${item.status}*${ketText}`);
+      });
+    } else if (filteredRecords.length === 0) {
+      lines.push(``, `_Belum ada data presensi tersimpan untuk filter ini._`);
+    }
+
+    document.getElementById('wa-absen-preview').textContent = lines.join('\n');
+  }
+
+  // --- DATA SISWA, KELUARGA & RIWAYAT SAKIT ---
   function renderDaftarSiswa() {
     const q = document.getElementById('search-siswa').value.toLowerCase();
     const filtered = APP_DATA.siswa.filter(s =>
       s.nama.toLowerCase().includes(q) || s.kamar.toLowerCase().includes(q) || s.kelas.toLowerCase().includes(q)
     );
 
-    document.getElementById('list-profil-siswa').innerHTML = filtered.slice(0, 40).map(s => `
-      <div class="card card-custom p-3">
-        <div class="d-flex justify-content-between align-items-start">
-          <div>
-            <div class="fw-bold">${escapeHtml(s.nama)}</div>
-            <div class="small text-muted">${escapeHtml(s.kelas)} • ${escapeHtml(s.kamar)}</div>
+    document.getElementById('list-profil-siswa').innerHTML = filtered.slice(0, 50).map(s => {
+      const sakitSiswa = (APP_DATA.riwayatSakit || []).filter(r => r.idSiswa === s.id);
+      const sakitTerbaru = sakitSiswa[0];
+      return `
+        <div class="card card-custom p-3">
+          <div class="d-flex justify-content-between align-items-start gap-2">
+            <div>
+              <div class="fw-bold">${escapeHtml(s.nama)}</div>
+              <div class="small text-muted">${escapeHtml(s.kelas)} • ${escapeHtml(s.kamar)} • ${escapeHtml(s.jk)}</div>
+            </div>
+            <div class="d-flex gap-1">
+              <button type="button" class="btn btn-sm btn-outline-danger" onclick="bukaModalSakit('${escapeHtml(s.id)}')" title="Catat Sakit">
+                <i class="bi bi-heart-pulse"></i>
+              </button>
+              <button type="button" class="btn btn-sm btn-outline-primary" onclick="bukaModalKeluarga('${escapeHtml(s.id)}')">
+                <i class="bi bi-person-lines-fill"></i> Profil
+              </button>
+            </div>
           </div>
-          <button type="button" class="btn btn-sm btn-outline-primary" onclick="bukaModalKeluarga('${escapeHtml(s.id)}')">
-            <i class="bi bi-person-lines-fill"></i> Profil Keluarga
-          </button>
+          <div class="small mt-2">
+            <div><strong>Ortu:</strong> ${escapeHtml(s.ayah)} / ${escapeHtml(s.ibu)} (${escapeHtml(s.hpOrtu)})</div>
+            ${s.masalahPraAsrama ? `<div class="text-danger mt-1"><i class="bi bi-exclamation-circle"></i> <strong>Pra-Asrama:</strong> ${escapeHtml(s.masalahPraAsrama)}</div>` : ''}
+            ${sakitTerbaru ? `<div class="text-warning-emphasis mt-1"><i class="bi bi-bandaid"></i> <strong>Riwayat Sakit (${sakitSiswa.length}x):</strong> ${escapeHtml(sakitTerbaru.keluhan)} (${escapeHtml(sakitTerbaru.statusSakit)})</div>` : ''}
+          </div>
         </div>
-        <div class="small mt-2">
-          <div><strong>Ortu:</strong> ${escapeHtml(s.ayah)} / ${escapeHtml(s.ibu)} (${escapeHtml(s.hpOrtu)})</div>
-          ${s.masalahPraAsrama ? `<div class="text-danger mt-1"><i class="bi bi-exclamation-circle"></i> <strong>Pra-Asrama:</strong> ${escapeHtml(s.masalahPraAsrama)}</div>` : ''}
-        </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
   }
 
   function bukaModalKeluarga(idSiswa) {
@@ -577,6 +952,12 @@
     document.getElementById('edit-hp-pendamping').value = s.hpPendamping || '';
     document.getElementById('edit-riwayat-keluarga').value = s.riwayatKeluarga || '';
     document.getElementById('edit-masalah-pra').value = s.masalahPraAsrama || '';
+
+    const sakitList = (APP_DATA.riwayatSakit || []).filter(r => r.idSiswa === idSiswa);
+    document.getElementById('modal-riwayat-sakit-list').innerHTML = sakitList.length
+      ? sakitList.map(r => `<div class="mb-1 pb-1 border-bottom"><strong>${escapeHtml(r.tanggalMulai)}</strong>: ${escapeHtml(r.keluhan)} — <em>${escapeHtml(r.statusSakit)}</em><br><span class="text-muted">Tindakan: ${escapeHtml(r.tindakan)}</span></div>`).join('')
+      : '<span class="text-muted">Belum ada riwayat sakit tercatat.</span>';
+
     new bootstrap.Modal(document.getElementById('modalKeluarga')).show();
   }
 
@@ -601,13 +982,164 @@
     showLoader('Menyimpan profil keluarga...');
     try {
       await apiPost('saveProfilKeluarga', payload);
-      const modalEl = document.getElementById('modalKeluarga');
-      const modalInstance = bootstrap.Modal.getInstance(modalEl);
+      const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalKeluarga'));
       if (modalInstance) modalInstance.hide();
       await loadData();
     } catch (err) {
       alert('Gagal menyimpan profil keluarga: ' + err.message);
       hideLoader();
+    }
+  }
+
+  function bukaModalSakit(selectedId = '') {
+    populateSakitSiswaDropdown(selectedId);
+    document.getElementById('sakit-tgl-mulai').value = new Date().toISOString().split('T')[0];
+    document.getElementById('sakit-tgl-sembuh').value = '';
+    document.getElementById('sakit-keluhan').value = '';
+    document.getElementById('sakit-tindakan').value = '';
+    document.getElementById('sakit-ket').value = '';
+    new bootstrap.Modal(document.getElementById('modalSakit')).show();
+  }
+
+  async function submitRiwayatSakit(e) {
+    e.preventDefault();
+    const idSiswa = document.getElementById('sakit-siswa').value;
+    const s = APP_DATA.siswa.find(item => item.id === idSiswa);
+    if (!s) return;
+
+    const payload = {
+      idSiswa: s.id,
+      nama: s.nama,
+      kelas: s.kelas,
+      kamar: s.kamar,
+      tanggalMulai: document.getElementById('sakit-tgl-mulai').value,
+      tanggalSembuh: document.getElementById('sakit-tgl-sembuh').value,
+      keluhan: document.getElementById('sakit-keluhan').value,
+      tindakan: document.getElementById('sakit-tindakan').value,
+      statusSakit: document.getElementById('sakit-status').value,
+      keterangan: document.getElementById('sakit-ket').value
+    };
+
+    showLoader('Menyimpan riwayat sakit...');
+    try {
+      await apiPost('saveRiwayatSakit', payload);
+      const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalSakit'));
+      if (modalInstance) modalInstance.hide();
+      await loadData();
+    } catch (err) {
+      alert('Gagal menyimpan riwayat sakit: ' + err.message);
+      hideLoader();
+    }
+  }
+
+  // --- PENDAMPINGAN SISWA & LAPORAN WA ---
+  async function submitPendampingan(e) {
+    e.preventDefault();
+    const idSiswa = document.getElementById('damping-siswa').value;
+    const s = APP_DATA.siswa.find(item => item.id === idSiswa);
+    if (!s) return;
+
+    const payload = {
+      idSiswa: s.id,
+      nama: s.nama,
+      kelas: s.kelas,
+      kamar: s.kamar,
+      jenisPendampingan: document.getElementById('damping-jenis').value,
+      tanggal: document.getElementById('damping-tanggal').value,
+      waktu: document.getElementById('damping-waktu').value,
+      lokasi: document.getElementById('damping-lokasi').value,
+      kondisi: document.getElementById('damping-kondisi').value,
+      tindakanHasil: document.getElementById('damping-hasil').value,
+      statusRtl: document.getElementById('damping-rtl').value
+    };
+
+    showLoader('Menyimpan laporan pendampingan...');
+    try {
+      const res = await apiPost('savePendampingan', payload);
+      document.getElementById('form-pendampingan').reset();
+      const today = new Date().toISOString().split('T')[0];
+      const nowTime = new Date().toTimeString().slice(0, 5);
+      document.getElementById('damping-tanggal').value = today;
+      document.getElementById('damping-waktu').value = nowTime;
+      await loadData();
+      tampilkanLaporanDampingWA(res.idPendampingan);
+    } catch (err) {
+      alert('Gagal menyimpan pendampingan: ' + err.message);
+      hideLoader();
+    }
+  }
+
+  function renderPendampingan() {
+    const container = document.getElementById('list-pendampingan');
+    const items = APP_DATA.pendampinganList || [];
+    if (!items.length) {
+      container.innerHTML = '<div class="text-center text-muted small py-3">Belum ada catatan pendampingan siswa.</div>';
+      return;
+    }
+
+    container.innerHTML = items.slice(0, 20).map(p => `
+      <div class="card card-custom p-3">
+        <div class="d-flex justify-content-between align-items-start mb-1">
+          <span class="badge bg-primary">${escapeHtml(p.jenisPendampingan)}</span>
+          <small class="text-muted">${escapeHtml(p.tanggal)} ${escapeHtml(p.waktu)}</small>
+        </div>
+        <div class="fw-bold">${escapeHtml(p.nama)} <span class="text-muted fw-normal small">(${escapeHtml(p.kelas)} • ${escapeHtml(p.kamar)})</span></div>
+        <div class="small text-secondary mb-1"><i class="bi bi-geo-alt"></i> ${escapeHtml(p.lokasi)}</div>
+        <p class="small mb-2">${escapeHtml(p.kondisi)}</p>
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+          <small class="text-muted text-truncate">Hasil: ${escapeHtml(p.tindakanHasil)}</small>
+          <button type="button" class="btn btn-success btn-sm py-0 px-2 flex-shrink-0" onclick="tampilkanLaporanDampingWA('${escapeHtml(p.idPendampingan)}')">
+            <i class="bi bi-whatsapp"></i> Laporan WA
+          </button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function tampilkanLaporanDampingWA(idPendampingan) {
+    const p = (APP_DATA.pendampinganList || []).find(item => item.idPendampingan === idPendampingan);
+    if (!p) return;
+
+    const waliNama = (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Wali Asuh SRT 2';
+    const text = [
+      `*LAPORAN PENDAMPINGAN SISWA*`,
+      `*SRT 2 KOTA SURABAYA*`,
+      `---------------------------`,
+      `Jenis : ${p.jenisPendampingan}`,
+      `Nama Siswa : ${p.nama}`,
+      `Kelas / Kamar : ${p.kelas} / ${p.kamar}`,
+      `Hari / Tanggal : ${p.tanggal} (${p.waktu} WIB)`,
+      `Lokasi : ${p.lokasi}`,
+      ``,
+      `*Kondisi / Kronologi:*`,
+      `${p.kondisi}`,
+      ``,
+      `*Tindakan / Hasil:*`,
+      `${p.tindakanHasil}`,
+      ``,
+      `*Rencana Tindak Lanjut (RTL):*`,
+      `${p.statusRtl || '-'}`,
+      ``,
+      `Pelapor : ${waliNama}`
+    ].join('\n');
+
+    document.getElementById('wa-damping-preview').textContent = text;
+    new bootstrap.Modal(document.getElementById('modalLaporanDampingWA')).show();
+  }
+
+  async function salinTeksWA(elementId) {
+    const text = document.getElementById(elementId).textContent || '';
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Teks berhasil disalin ke clipboard. Silakan tempel (paste) langsung ke WhatsApp.');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      alert('Teks berhasil disalin ke clipboard. Silakan tempel (paste) langsung ke WhatsApp.');
     }
   }
 
