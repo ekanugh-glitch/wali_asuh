@@ -11,8 +11,8 @@
     body { background-color: var(--bg); padding-bottom: 90px; font-family: system-ui, -apple-system, sans-serif; }
     .app-header { background: linear-gradient(135deg, #0d47a1, #1976d2); color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 1020; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
     .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #dee2e6; display: flex; justify-content: space-around; padding: 6px 0; z-index: 1030; box-shadow: 0 -2px 8px rgba(0,0,0,0.06); }
-    .nav-btn { border: none; background: none; color: #6c757d; font-size: 10px; display: flex; flex-direction: column; align-items: center; padding: 4px 4px; flex: 1; }
-    .nav-btn i { font-size: 18px; margin-bottom: 2px; }
+    .nav-btn { border: none; background: none; color: #6c757d; font-size: 9.5px; display: flex; flex-direction: column; align-items: center; padding: 4px 2px; flex: 1; }
+    .nav-btn i { font-size: 17px; margin-bottom: 2px; }
     .nav-btn.active { color: var(--primary); font-weight: 700; }
     .card-custom { border: none; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 12px; }
     .badge-kasus { background-color: #dc3545; }
@@ -283,6 +283,116 @@
     <div id="list-pendampingan"></div>
   </div>
 
+  <!-- TAB 6: PERKEMBANGAN SISWA -->
+  <div id="tab-perkembangan" class="tab-section d-none">
+    <div class="card card-custom p-3">
+      <h6 class="fw-bold text-primary mb-3"><i class="bi bi-graph-up-arrow"></i> Catatan Perkembangan Siswa</h6>
+      <form id="form-perkembangan" onsubmit="submitPerkembangan(event)">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Filter Kamar</label>
+          <select class="form-select form-select-sm" id="pkb-filter-kamar" onchange="filterDropdownSiswaPerkembangan()"></select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Pilih Siswa *</label>
+          <select class="form-select" id="pkb-siswa" onchange="renderRiwayatPerkembangan()" required></select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Tanggal Observasi *</label>
+            <input type="date" class="form-control form-control-sm" id="pkb-tanggal" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Periode Pemantauan</label>
+            <select class="form-select form-select-sm" id="pkb-periode">
+              <option value="Harian">Harian</option>
+              <option value="Mingguan">Mingguan</option>
+              <option value="Bulanan">Bulanan</option>
+            </select>
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Aspek Perkembangan *</label>
+            <select class="form-select form-select-sm" id="pkb-aspek" required>
+              <option value="Adaptasi & Emosional">Adaptasi & Emosional</option>
+              <option value="Kemandirian & Rutinitas">Kemandirian & Rutinitas</option>
+              <option value="Karakter & Kedisiplinan">Karakter & Kedisiplinan</option>
+              <option value="Sosial & Interaksi">Sosial & Interaksi</option>
+              <option value="Spiritual & Ibadah">Spiritual & Ibadah</option>
+              <option value="Belajar & Potensi">Belajar & Potensi</option>
+              <option value="Kesehatan & Kebersihan">Kesehatan & Kebersihan</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold">Status Capaian *</label>
+            <select class="form-select form-select-sm" id="pkb-status" required>
+              <option value="Sangat Baik / Meningkat">Sangat Baik / Meningkat</option>
+              <option value="Baik / Stabil" selected>Baik / Stabil</option>
+              <option value="Perlu Pendampingan">Perlu Pendampingan</option>
+              <option value="Perlu Perhatian Khusus">Perlu Perhatian Khusus</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Indikator / Fokus Singkat</label>
+          <input type="text" class="form-control form-control-sm" id="pkb-indikator" placeholder="Contoh: Kebersihan kamar, tepat waktu apel, interaksi teman">
+        </div>
+        <div class="mb-2">
+          <label class="form-label small fw-semibold">Catatan Observasi / Perkembangan *</label>
+          <textarea class="form-control" id="pkb-catatan" rows="3" placeholder="Tuliskan kemajuan, sikap, kemandirian, atau kondisi siswa secara objektif..." required></textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Tindak Lanjut / Pembinaan Wali Asuh</label>
+          <input type="text" class="form-control form-control-sm" id="pkb-rtl" placeholder="Langkah pendampingan atau penguatan berikutnya...">
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan Perkembangan</button>
+      </form>
+    </div>
+
+    <div class="card card-custom p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2 gap-2 flex-wrap">
+        <h6 class="fw-bold mb-0">Riwayat Perkembangan Siswa</h6>
+        <button type="button" class="btn btn-success btn-sm fw-semibold" onclick="tampilkanRingkasanPerkembanganWA()">
+          <i class="bi bi-whatsapp"></i> Ringkasan WA
+        </button>
+      </div>
+      <div class="mb-2">
+        <select class="form-select form-select-sm" id="pkb-filter-riwayat-aspek" onchange="renderRiwayatPerkembangan()">
+          <option value="">Semua Aspek</option>
+          <option value="Adaptasi & Emosional">Adaptasi & Emosional</option>
+          <option value="Kemandirian & Rutinitas">Kemandirian & Rutinitas</option>
+          <option value="Karakter & Kedisiplinan">Karakter & Kedisiplinan</option>
+          <option value="Sosial & Interaksi">Sosial & Interaksi</option>
+          <option value="Spiritual & Ibadah">Spiritual & Ibadah</option>
+          <option value="Belajar & Potensi">Belajar & Potensi</option>
+          <option value="Kesehatan & Kebersihan">Kesehatan & Kebersihan</option>
+        </select>
+      </div>
+      <div id="list-perkembangan"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Modal Ringkasan Perkembangan WhatsApp -->
+<div class="modal fade" id="modalPerkembanganWA" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-success text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-whatsapp"></i> Ringkasan Perkembangan Siswa (WA)</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <pre class="wa-preview" id="wa-perkembangan-preview"></pre>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-success btn-sm fw-bold" onclick="salinTeksWA('wa-perkembangan-preview')">
+          <i class="bi bi-clipboard-check"></i> Salin Teks WA
+        </button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Modal Edit Riwayat Keluarga & Masalah Pra-Asrama -->
@@ -511,12 +621,13 @@
   <button type="button" class="nav-btn" id="nav-absen" onclick="switchTab('absen')"><i class="bi bi-check2-circle"></i>Ceklis</button>
   <button type="button" class="nav-btn" id="nav-siswa" onclick="switchTab('siswa')"><i class="bi bi-people"></i>Siswa/Sakit</button>
   <button type="button" class="nav-btn" id="nav-damping" onclick="switchTab('damping')"><i class="bi bi-hospital"></i>Damping</button>
+  <button type="button" class="nav-btn" id="nav-perkembangan" onclick="switchTab('perkembangan')"><i class="bi bi-graph-up-arrow"></i>Tumbuh</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <script>
   // GANTI URL DI BAWAH INI DENGAN URL WEB APP (/exec) DARI GOOGLE APPS SCRIPT ANDA
-  const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzgjSmwqCxyP2NIK5qWr7gwEJt_80xpW5EzN6UxVu0M4xUr7A_S2ibAJwV3ZspQ_UkK/exec';
+  const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzQPstKoUqwgGJdxyqk-50QdQabDhdtm58YkHjiJEDTuNSWzViAUdghfFZ2ndkJB776/exec';
 
   let APP_DATA = {
     siswa: [],
@@ -527,6 +638,8 @@
     kegiatanList: [],
     riwayatSakit: [],
     pendampinganList: [],
+    perkembanganList: [],
+    perkembanganMeta: {},
     config: {}
   };
   let checklistState = {};
@@ -541,6 +654,7 @@
     document.getElementById('sakit-tgl-mulai').value = today;
     document.getElementById('damping-tanggal').value = today;
     document.getElementById('damping-waktu').value = nowTime;
+    document.getElementById('pkb-tanggal').value = today;
     loadData();
   };
 
@@ -560,6 +674,8 @@
     document.getElementById('nav-' + tab).classList.add('active');
     if (tab === 'absen') {
       renderChecklistSiswa();
+    } else if (tab === 'perkembangan') {
+      renderRiwayatPerkembangan();
     }
   }
 
@@ -602,10 +718,12 @@
       renderDashboard();
       filterDropdownSiswa();
       filterDropdownSiswaDamping();
+      filterDropdownSiswaPerkembangan();
       populateSakitSiswaDropdown();
       renderChecklistSiswa();
       renderDaftarSiswa();
       renderPendampingan();
+      renderRiwayatPerkembangan();
     } catch (err) {
       alert('Gagal memuat data: ' + err.message);
     } finally {
@@ -640,6 +758,7 @@
 
     document.getElementById('input-filter-kamar').innerHTML = allOpt;
     document.getElementById('damping-filter-kamar').innerHTML = allOpt;
+    document.getElementById('pkb-filter-kamar').innerHTML = allOpt;
     document.getElementById('absen-kamar').innerHTML = kamarOnlyOpt;
 
     const kelasList = [...new Set(APP_DATA.siswa.map(s => s.kelas).filter(Boolean))].sort();
@@ -713,6 +832,20 @@
     ).join('');
   }
 
+  function filterDropdownSiswaPerkembangan() {
+    const prevId = document.getElementById('pkb-siswa').value;
+    const kamar = document.getElementById('pkb-filter-kamar').value;
+    const filtered = kamar ? APP_DATA.siswa.filter(s => s.kamar === kamar) : APP_DATA.siswa;
+    const sel = document.getElementById('pkb-siswa');
+    sel.innerHTML = filtered.map(s =>
+      `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`
+    ).join('');
+    if (prevId && filtered.some(s => s.id === prevId)) {
+      sel.value = prevId;
+    }
+    renderRiwayatPerkembangan();
+  }
+
   function populateSakitSiswaDropdown(selectedId = '') {
     document.getElementById('sakit-siswa').innerHTML = APP_DATA.siswa.map(s =>
       `<option value="${escapeHtml(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`
@@ -769,7 +902,6 @@
     const list = APP_DATA.siswa.filter(s => s.kamar === kamar);
     document.getElementById('absen-counter').innerText = `${list.length} siswa`;
 
-    // Cari data presensi tersimpan untuk tanggal + kegiatan yang dipilih
     const savedMap = {};
     (APP_DATA.attendanceRecords || []).forEach(rec => {
       if (rec.tanggal === tanggal && rec.kegiatan === kegiatan) {
@@ -1125,6 +1257,114 @@
 
     document.getElementById('wa-damping-preview').textContent = text;
     new bootstrap.Modal(document.getElementById('modalLaporanDampingWA')).show();
+  }
+
+  // --- PERKEMBANGAN SISWA ---
+  async function submitPerkembangan(e) {
+    e.preventDefault();
+    const idSiswa = document.getElementById('pkb-siswa').value;
+    const s = APP_DATA.siswa.find(item => item.id === idSiswa);
+    if (!s) return;
+
+    const payload = {
+      tanggalCatat: document.getElementById('pkb-tanggal').value,
+      idSiswa: s.id,
+      nama: s.nama,
+      kelas: s.kelas,
+      kamar: s.kamar,
+      periodeEvaluasi: document.getElementById('pkb-periode').value,
+      aspekPerkembangan: document.getElementById('pkb-aspek').value,
+      statusCapaian: document.getElementById('pkb-status').value,
+      indikatorPerilaku: document.getElementById('pkb-indikator').value.trim(),
+      catatanPerkembangan: document.getElementById('pkb-catatan').value.trim(),
+      tindakLanjutWaliAsuh: document.getElementById('pkb-rtl').value.trim(),
+      namaWaliAsuh: (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra',
+      nipWaliAsuh: (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-'
+    };
+
+    showLoader('Menyimpan catatan perkembangan...');
+    try {
+      const res = await apiPost('savePerkembanganSiswa', payload);
+      document.getElementById('pkb-indikator').value = '';
+      document.getElementById('pkb-catatan').value = '';
+      document.getElementById('pkb-rtl').value = '';
+      await loadData();
+      document.getElementById('pkb-siswa').value = s.id;
+      renderRiwayatPerkembangan();
+      alert(res.message || 'Catatan perkembangan berhasil disimpan.');
+    } catch (err) {
+      alert('Gagal menyimpan perkembangan: ' + err.message);
+      hideLoader();
+    }
+  }
+
+  function getFilteredPerkembanganSiswa() {
+    const idSiswa = document.getElementById('pkb-siswa').value;
+    const aspekFilter = document.getElementById('pkb-filter-riwayat-aspek').value;
+    return (APP_DATA.perkembanganList || []).filter(item => {
+      if (idSiswa && item.idSiswa !== idSiswa) return false;
+      if (aspekFilter && item.aspekPerkembangan !== aspekFilter) return false;
+      return true;
+    });
+  }
+
+  function renderRiwayatPerkembangan() {
+    const container = document.getElementById('list-perkembangan');
+    const items = getFilteredPerkembanganSiswa();
+    if (!items.length) {
+      container.innerHTML = '<div class="text-center text-muted small py-3">Belum ada catatan perkembangan untuk siswa/filter ini.</div>';
+      return;
+    }
+
+    container.innerHTML = items.slice(0, 20).map(item => {
+      const stLower = (item.statusCapaian || '').toLowerCase();
+      const badgeCls = stLower.includes('baik') || stLower.includes('meningkat')
+        ? 'bg-success'
+        : (stLower.includes('perhatian khusus') ? 'bg-danger' : 'bg-warning text-dark');
+
+      return `
+        <div class="card card-custom p-3 mb-2 border">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <span class="badge ${badgeCls}">${escapeHtml(item.statusCapaian)}</span>
+            <small class="text-muted">${escapeHtml(item.tanggalCatat)} • ${escapeHtml(item.periodeEvaluasi)}</small>
+          </div>
+          <div class="fw-bold small text-primary">${escapeHtml(item.aspekPerkembangan)}</div>
+          ${item.indikatorPerilaku ? `<div class="small text-muted mb-1">Indikator: ${escapeHtml(item.indikatorPerilaku)}</div>` : ''}
+          <p class="small mb-1">${escapeHtml(item.catatanPerkembangan)}</p>
+          ${item.tindakLanjutWaliAsuh ? `<div class="small text-secondary pt-1 border-top"><strong>RTL:</strong> ${escapeHtml(item.tindakLanjutWaliAsuh)}</div>` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function tampilkanRingkasanPerkembanganWA() {
+    const idSiswa = document.getElementById('pkb-siswa').value;
+    const s = APP_DATA.siswa.find(item => item.id === idSiswa);
+    const items = getFilteredPerkembanganSiswa().slice(0, 5);
+
+    const lines = [
+      `*RINGKASAN PERKEMBANGAN SISWA*`,
+      `*SRT 2 KOTA SURABAYA*`,
+      `---------------------------`,
+      `Nama : ${s ? s.nama : '-'} (${idSiswa || '-'})`,
+      `Kelas / Kamar : ${s ? `${s.kelas} / ${s.kamar}` : '-'}`,
+      ``
+    ];
+
+    if (!items.length) {
+      lines.push(`_Belum ada catatan perkembangan tercatat._`);
+    } else {
+      items.forEach((item, idx) => {
+        lines.push(`${idx + 1}. *${item.tanggalCatat}* — ${item.aspekPerkembangan} [${item.statusCapaian}]`);
+        lines.push(`   Catatan: ${item.catatanPerkembangan}`);
+        if (item.tindakLanjutWaliAsuh) {
+          lines.push(`   RTL: ${item.tindakLanjutWaliAsuh}`);
+        }
+      });
+    }
+
+    document.getElementById('wa-perkembangan-preview').textContent = lines.join('\n');
+    new bootstrap.Modal(document.getElementById('modalPerkembanganWA')).show();
   }
 
   async function salinTeksWA(elementId) {
