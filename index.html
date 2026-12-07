@@ -78,6 +78,26 @@
         <button type="button" class="btn btn-sm btn-primary rounded-pill" onclick="switchTab('catat')"><i class="bi bi-plus-lg"></i> Catat</button>
       </div>
     </div>
+
+    <!-- Filter Nama, Kamar, dan Kelas di Beranda -->
+    <div class="card card-custom p-2 mb-2">
+      <div class="row g-2">
+        <div class="col-12">
+          <input type="text" class="form-control form-control-sm" id="home-filter-nama" placeholder="Cari nama siswa atau kata kunci catatan..." oninput="renderDashboard()">
+        </div>
+        <div class="col-6">
+          <select class="form-select form-select-sm" id="home-filter-kamar" onchange="renderDashboard()">
+            <option value="">Semua Kamar</option>
+          </select>
+        </div>
+        <div class="col-6">
+          <select class="form-select form-select-sm" id="home-filter-kelas" onchange="renderDashboard()">
+            <option value="">Semua Kelas</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
     <div id="list-laporan"></div>
   </div>
 
@@ -649,6 +669,94 @@
 
 </div>
 
+<!-- Modal Edit Catatan Masalah / Kasus -->
+<div class="modal fade" id="modalEditLaporan" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square"></i> Perbarui Catatan Masalah / Kasus</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-edit-laporan" onsubmit="submitEditLaporan(event)">
+          <input type="hidden" id="edit-lap-id">
+          <input type="hidden" id="edit-lap-id-siswa">
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Siswa</label>
+            <input type="text" class="form-control form-control-sm bg-light" id="edit-lap-siswa-info" readonly>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Jenis Pencatatan</label>
+              <select class="form-select form-select-sm" id="edit-lap-tipe" required>
+                <option value="Masalah Harian">Masalah Harian</option>
+                <option value="Kasus Khusus">Kasus Khusus (Eskalasi)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Tingkat Urgensi</label>
+              <select class="form-select form-select-sm" id="edit-lap-urgensi">
+                <option value="Rendah">Rendah</option>
+                <option value="Sedang">Sedang</option>
+                <option value="Tinggi / Mendesak">Tinggi / Mendesak</option>
+              </select>
+            </div>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-7">
+              <label class="form-label small fw-semibold">Tanggal Kejadian</label>
+              <input type="date" class="form-control form-control-sm" id="edit-lap-tanggal" required>
+            </div>
+            <div class="col-5">
+              <label class="form-label small fw-semibold">Waktu (WIB)</label>
+              <input type="time" class="form-control form-control-sm" id="edit-lap-waktu" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Kategori</label>
+            <select class="form-select form-select-sm" id="edit-lap-kategori">
+              <option value="Adaptasi & Emosional">Adaptasi & Emosional</option>
+              <option value="Kedisiplinan & Tata Tertib">Kedisiplinan & Tata Tertib</option>
+              <option value="Relasi Pertemanan / Konflik">Relasi Pertemanan / Konflik</option>
+              <option value="Keluarga & Komunikasi Ortu">Keluarga & Komunikasi Ortu</option>
+              <option value="Kesehatan & Kebersihan">Kesehatan & Kebersihan</option>
+              <option value="Barang Hilang / Inventaris">Barang Hilang / Inventaris</option>
+              <option value="Meninggalkan Asrama Tanpa Izin">Meninggalkan Asrama Tanpa Izin</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Kronologi Kejadian *</label>
+            <textarea class="form-control form-control-sm" id="edit-lap-kronologi" rows="3" required></textarea>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Tindakan / Pendampingan Wali Asuh *</label>
+            <textarea class="form-control form-control-sm" id="edit-lap-tindakan" rows="2" required></textarea>
+          </div>
+          <div class="row g-2 mb-2">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Koordinasi Dengan</label>
+              <input type="text" class="form-control form-control-sm" id="edit-lap-koordinasi">
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Status Tindak Lanjut</label>
+              <select class="form-select form-select-sm" id="edit-lap-status-tl">
+                <option value="Dalam Proses">Dalam Proses</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Perlu Eskalasi BK/KS">Perlu Eskalasi BK/KS</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Rencana Tindak Lanjut (RTL)</label>
+            <input type="text" class="form-control form-control-sm" id="edit-lap-rtl">
+          </div>
+          <button type="submit" class="btn btn-primary w-100 btn-sm fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan Perubahan</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Modal Salin Ceklis Kehadiran ke WhatsApp -->
 <div class="modal fade" id="modalSalinWA" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
@@ -725,7 +833,7 @@
           <i class="bi bi-printer"></i> Cetak / Simpan PDF
         </button>
         <button type="button" class="btn btn-danger btn-sm fw-bold" id="btn-generate-server-pdf" onclick="generatePdfDariServer()">
-          <i class="bi bi-cloud-arrow-down"></i> Buat File PDF Drive (Kop Resmi)
+          <i class="bi bi-cloud-arrow-down"></i> Buat File PDF Drive (Template Resmi)
         </button>
       </div>
     </div>
@@ -901,7 +1009,7 @@
           <input type="text" class="form-control form-control-sm" id="pdf-nip-wali" placeholder="Masukkan NIPPPK">
         </div>
         <div class="mb-2">
-          <label class="form-label small fw-semibold">NIP/NIPPPK Koordinator / BK (Opsional)</label>
+          <label class="form-label small fw-semibold">NIP/NIPPPK Wali Asrama / Koordinator (Opsional)</label>
           <input type="text" class="form-control form-control-sm" id="pdf-nip-koord" placeholder="Kosongkan jika diisi manual">
         </div>
         <div class="form-check form-switch mt-3">
@@ -1114,6 +1222,7 @@
       `<option value="${escapeHtml(k)}">${escapeHtml(formatKamarLabel(k))}</option>`
     ).join('');
 
+    document.getElementById('home-filter-kamar').innerHTML = allOpt;
     document.getElementById('input-filter-kamar').innerHTML = allOpt;
     document.getElementById('damping-filter-kamar').innerHTML = allOpt;
     document.getElementById('pkb-filter-kamar').innerHTML = allOpt;
@@ -1123,8 +1232,10 @@
     document.getElementById('absen-kamar').innerHTML = kamarOnlyOpt;
 
     const kelasList = [...new Set(APP_DATA.siswa.map(s => s.kelas).filter(Boolean))].sort();
-    document.getElementById('wa-absen-kelas').innerHTML = '<option value="">Semua Kelas</option>' +
+    const kelasAllOpt = '<option value="">Semua Kelas</option>' +
       kelasList.map(kl => `<option value="${escapeHtml(kl)}">${escapeHtml(kl)}</option>`).join('');
+    document.getElementById('home-filter-kelas').innerHTML = kelasAllOpt;
+    document.getElementById('wa-absen-kelas').innerHTML = kelasAllOpt;
   }
 
   function syncRiwayatTanggalDropdown() {
@@ -1157,14 +1268,28 @@
     document.getElementById('stat-sakit').innerText = sakitAktif;
 
     const container = document.getElementById('list-laporan');
-    if (!APP_DATA.logs.length) {
-      container.innerHTML = '<div class="text-center text-muted small py-4">Belum ada catatan masalah atau kasus.</div>';
+    const qNama = (document.getElementById('home-filter-nama')?.value || '').trim().toLowerCase();
+    const fKamar = document.getElementById('home-filter-kamar')?.value || '';
+    const fKelas = document.getElementById('home-filter-kelas')?.value || '';
+
+    const filteredLogs = (APP_DATA.logs || []).filter(l => {
+      if (fKamar && l.kamar !== fKamar) return false;
+      if (fKelas && l.kelas !== fKelas) return false;
+      if (qNama) {
+        const hay = `${l.nama || ''} ${l.kategori || ''} ${l.kronologi || ''} ${l.kamar || ''} ${l.kelas || ''}`.toLowerCase();
+        if (!hay.includes(qNama)) return false;
+      }
+      return true;
+    });
+
+    if (!filteredLogs.length) {
+      container.innerHTML = '<div class="text-center text-muted small py-4">Tidak ada catatan masalah atau kasus yang sesuai filter.</div>';
       return;
     }
 
     if (modeGabungLaporan) {
       const groupedMap = {};
-      APP_DATA.logs.forEach(l => {
+      filteredLogs.forEach(l => {
         const key = l.idSiswa || l.nama;
         if (!groupedMap[key]) {
           groupedMap[key] = {
@@ -1189,7 +1314,7 @@
         return `${lastB.tanggal || ''} ${lastB.waktu || ''}`.localeCompare(`${lastA.tanggal || ''} ${lastA.waktu || ''}`);
       });
 
-      container.innerHTML = groups.slice(0, 25).map(g => {
+      container.innerHTML = groups.slice(0, 30).map(g => {
         const isMulti = g.items.length > 1;
         const subItemsHtml = g.items.map(l => `
           <div class="p-2 rounded bg-light border mb-2">
@@ -1203,7 +1328,10 @@
             <div class="small text-primary fw-semibold">${escapeHtml(l.kategori)}</div>
             <div class="small text-dark mt-1">${escapeHtml(l.kronologi)}</div>
             <div class="small text-muted mt-1">Tindakan: ${escapeHtml(l.tindakan)}</div>
-            <div class="text-end mt-1">
+            <div class="d-flex justify-content-end gap-1 mt-1">
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size:11px;" onclick="bukaModalEditLaporan('${escapeHtml(l.idLaporan)}')">
+                <i class="bi bi-pencil-square"></i> Edit
+              </button>
               <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size:11px;" onclick="bukaModalPDF('${escapeHtml(l.idLaporan)}')">
                 <i class="bi bi-file-pdf"></i> PDF Satuan
               </button>
@@ -1233,8 +1361,8 @@
         `;
       }).join('');
     } else {
-      const sortedSingle = [...APP_DATA.logs].sort((a, b) => `${b.tanggal || ''} ${b.waktu || ''}`.localeCompare(`${a.tanggal || ''} ${a.waktu || ''}`));
-      container.innerHTML = sortedSingle.slice(0, 20).map(l => `
+      const sortedSingle = [...filteredLogs].sort((a, b) => `${b.tanggal || ''} ${b.waktu || ''}`.localeCompare(`${a.tanggal || ''} ${a.waktu || ''}`));
+      container.innerHTML = sortedSingle.slice(0, 30).map(l => `
         <div class="card card-custom p-3">
           <div class="d-flex justify-content-between align-items-start mb-1">
             <div>
@@ -1248,12 +1376,74 @@
           <p class="small mb-2 text-dark">${escapeHtml(l.kronologi)}</p>
           <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
             <small class="text-muted text-truncate">Tindakan: ${escapeHtml(l.tindakan)}</small>
-            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2 flex-shrink-0" onclick="bukaModalPDF('${escapeHtml(l.idLaporan)}')">
-              <i class="bi bi-file-pdf"></i> Cetak PDF
-            </button>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" onclick="bukaModalEditLaporan('${escapeHtml(l.idLaporan)}')">
+                <i class="bi bi-pencil-square"></i> Edit
+              </button>
+              <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="bukaModalPDF('${escapeHtml(l.idLaporan)}')">
+                <i class="bi bi-file-pdf"></i> Cetak PDF
+              </button>
+            </div>
           </div>
         </div>
       `).join('');
+    }
+  }
+
+  function bukaModalEditLaporan(idLaporan) {
+    const item = (APP_DATA.logs || []).find(l => l.idLaporan === idLaporan);
+    if (!item) return;
+
+    document.getElementById('edit-lap-id').value = item.idLaporan;
+    document.getElementById('edit-lap-id-siswa').value = item.idSiswa;
+    document.getElementById('edit-lap-siswa-info').value = `${item.nama} (${item.kelas} • ${item.kamar})`;
+    document.getElementById('edit-lap-tipe').value = item.tipe || 'Masalah Harian';
+    document.getElementById('edit-lap-urgensi').value = item.urgensi || 'Sedang';
+    document.getElementById('edit-lap-tanggal').value = item.tanggal || '';
+    document.getElementById('edit-lap-waktu').value = (item.waktu || '').slice(0, 5);
+    document.getElementById('edit-lap-kategori').value = item.kategori || 'Adaptasi & Emosional';
+    document.getElementById('edit-lap-kronologi').value = item.kronologi || '';
+    document.getElementById('edit-lap-tindakan').value = item.tindakan || '';
+    document.getElementById('edit-lap-koordinasi').value = item.koordinasi || '';
+    document.getElementById('edit-lap-status-tl').value = item.statusTL || 'Dalam Proses';
+    document.getElementById('edit-lap-rtl').value = item.rtl || '';
+
+    new bootstrap.Modal(document.getElementById('modalEditLaporan')).show();
+  }
+
+  async function submitEditLaporan(e) {
+    e.preventDefault();
+    const idLaporan = document.getElementById('edit-lap-id').value;
+    const existing = (APP_DATA.logs || []).find(l => l.idLaporan === idLaporan) || {};
+
+    const payload = {
+      idLaporan: idLaporan,
+      idSiswa: existing.idSiswa || document.getElementById('edit-lap-id-siswa').value,
+      nama: existing.nama || '',
+      kelas: existing.kelas || '',
+      kamar: existing.kamar || '',
+      tipe: document.getElementById('edit-lap-tipe').value,
+      urgensi: document.getElementById('edit-lap-urgensi').value,
+      tanggal: document.getElementById('edit-lap-tanggal').value,
+      waktu: document.getElementById('edit-lap-waktu').value,
+      kategori: document.getElementById('edit-lap-kategori').value,
+      kronologi: document.getElementById('edit-lap-kronologi').value,
+      tindakan: document.getElementById('edit-lap-tindakan').value,
+      koordinasi: document.getElementById('edit-lap-koordinasi').value,
+      statusTL: document.getElementById('edit-lap-status-tl').value,
+      rtl: document.getElementById('edit-lap-rtl').value
+    };
+
+    showLoader('Memperbarui catatan...');
+    try {
+      const res = await apiPost('updateMasalahKasus', payload);
+      const modalInstance = bootstrap.Modal.getInstance(document.getElementById('modalEditLaporan'));
+      if (modalInstance) modalInstance.hide();
+      await loadData();
+      alert(res.message || 'Catatan berhasil diperbarui.');
+    } catch (err) {
+      alert('Gagal memperbarui catatan: ' + err.message);
+      hideLoader();
     }
   }
 
@@ -1471,13 +1661,17 @@
     const kamar = document.getElementById('wa-absen-kamar').value;
     const jk = document.getElementById('wa-absen-jk').value;
 
-    const siswaKamarMap = {};
-    APP_DATA.siswa.forEach(s => { siswaKamarMap[s.id] = s.kamar || '-'; });
+    const siswaMap = {};
+    APP_DATA.siswa.forEach(s => { siswaMap[s.id] = s; });
 
-    const filteredRecords = (APP_DATA.attendanceRecords || []).map(r => ({
-      ...r,
-      kamar: siswaKamarMap[r.idSiswa] || '-'
-    })).filter(r => {
+    const filteredRecords = (APP_DATA.attendanceRecords || []).map(r => {
+      const s = siswaMap[r.idSiswa] || {};
+      return {
+        ...r,
+        kamar: s.kamar || '-',
+        kelas: r.kelas || s.kelas || '-'
+      };
+    }).filter(r => {
       if (tgl && r.tanggal !== tgl) return false;
       if (keg && r.kegiatan !== keg) return false;
       if (kelas && r.kelas !== kelas) return false;
@@ -1494,17 +1688,29 @@
     const perKamar = {};
     filteredRecords.forEach(r => {
       const km = r.kamar || '-';
-      if (!perKamar[km]) perKamar[km] = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0, Total: 0 };
+      if (!perKamar[km]) perKamar[km] = { Hadir: 0, Izin: 0, Sakit: 0, Alfa: 0, Total: 0, kelasSet: new Set() };
       perKamar[km][r.status] = (perKamar[km][r.status] || 0) + 1;
       perKamar[km].Total++;
+      if (r.kelas && r.kelas !== '-') perKamar[km].kelasSet.add(r.kelas);
     });
+
+    const daftarKelasTerekam = [...new Set(filteredRecords.map(r => r.kelas).filter(k => k && k !== '-'))].sort();
+    const daftarKamarTerekam = Object.keys(perKamar).filter(k => k && k !== '-').sort();
+
+    const ketKamar = kamar
+      ? formatKamarLabel(kamar)
+      : (daftarKamarTerekam.length ? `Semua Kamar (${daftarKamarTerekam.join(', ')})` : 'Semua Kamar');
+
+    const ketKelas = kelas
+      ? kelas
+      : (daftarKelasTerekam.length ? `Semua Kelas (${daftarKelasTerekam.join(', ')})` : 'Semua Kelas');
 
     const lines = [
       `*REKAP KEHADIRAN ASRAMA SRT 2 SURABAYA*`,
       `Tanggal  : ${tgl || 'Semua Tanggal'}`,
       `Kegiatan : ${keg || 'Semua Kegiatan'}`,
-      `Kelas    : ${kelas || 'Semua Kelas'}`,
-      `Kamar    : ${kamar || 'Semua Kamar'}`,
+      `Kamar    : ${ketKamar}`,
+      `Kelas    : ${ketKelas}`,
       `JK       : ${jk || 'Semua'}`,
       `---------------------------`,
       `Total    : ${filteredRecords.length} (H:${hadir.length} | I:${izin.length} | S:${sakit.length} | A:${alfa.length})`
@@ -1512,10 +1718,11 @@
 
     const kamarKeys = Object.keys(perKamar).sort();
     if (kamarKeys.length > 0) {
-      lines.push(``, `*Jumlah Per Kamar:*`);
+      lines.push(``, `*Rekap Per Kamar & Kelas:*`);
       kamarKeys.forEach(km => {
         const st = perKamar[km];
-        lines.push(`• *${km}*: ${st.Total} siswa (H:${st.Hadir}, I:${st.Izin}, S:${st.Sakit}, A:${st.Alfa})`);
+        const infoKelas = st.kelasSet.size ? ` [Kelas: ${[...st.kelasSet].sort().join(', ')}]` : '';
+        lines.push(`• *${km}*${infoKelas}: ${st.Total} siswa (H:${st.Hadir}, I:${st.Izin}, S:${st.Sakit}, A:${st.Alfa})`);
       });
     }
 
@@ -1524,7 +1731,7 @@
       lines.push(``, `*Rincian Tidak Hadir:*`);
       nonHadir.forEach((item, idx) => {
         const ketText = item.keterangan ? ` (${item.keterangan})` : '';
-        lines.push(`${idx + 1}. ${item.nama} [${item.kelas} • ${item.kamar}] - *${item.status}*${ketText}`);
+        lines.push(`${idx + 1}. ${item.nama} [Kamar: ${item.kamar} | Kelas: ${item.kelas}] - *${item.status}*${ketText}`);
       });
     } else if (filteredRecords.length === 0) {
       lines.push(``, `_Belum ada data presensi tersimpan untuk filter ini._`);
@@ -1927,7 +2134,7 @@
     document.getElementById('modal-kop-title').innerText = `Laporan Perkembangan Siswa - ${s.nama}`;
     document.getElementById('modal-kop-body').innerHTML = `
       <div id="printable-kop-area">
-        ${kopHeaderHtml('LAPORAN PERKEMBANGAN PESERTA DIDIK', 'Rekapitulasi Seluruh Catatan Perkembangan Per Siswa')}
+        ${kopHeaderHtml('LAPORAN PERKEMBANGAN DAN PEMBINAAN SISWA', 'Rekapitulasi Seluruh Catatan Perkembangan Per Siswa')}
         <table class="table table-sm table-borderless small mb-2">
           <tr><td style="width:130px;"><strong>Nama Siswa</strong></td><td>: ${escapeHtml(s.nama)}</td></tr>
           <tr><td><strong>ID Siswa</strong></td><td>: ${escapeHtml(s.id)}</td></tr>
@@ -1968,7 +2175,7 @@
     document.getElementById('modal-kop-title').innerText = `Rekap Kasus Gabungan - ${s.nama || items[0].nama}`;
     document.getElementById('modal-kop-body').innerHTML = `
       <div id="printable-kop-area">
-        ${kopHeaderHtml('LAPORAN REKAPITULASI MASALAH & KASUS SISWA', 'Diurutkan Sesuai Tanggal Kejadian')}
+        ${kopHeaderHtml('LAPORAN REKAPITULASI PENDAMPINGAN DAN PENANGANAN SISWA', 'Diurutkan Sesuai Tanggal Kejadian')}
         <table class="table table-sm table-borderless small mb-2">
           <tr><td style="width:130px;"><strong>Nama Siswa</strong></td><td>: ${escapeHtml(s.nama || items[0].nama)}</td></tr>
           <tr><td><strong>Kelas / Kamar</strong></td><td>: ${escapeHtml(s.kelas || items[0].kelas)} / ${escapeHtml(s.kamar || items[0].kamar)}</td></tr>
@@ -2184,7 +2391,6 @@
 
     serverPdfActionContext = { action: 'generateLaporanAsesmenMentalPDF', payload: { idAsesmenList: ids } };
 
-    // Catatan: Laporan cetak TIDAK menampilkan 29 pertanyaan & jawaban, hanya hasil asesmen + kesimpulan evaluasi AI
     const blocksHtml = items.map((item, idx) => `
       <div class="${idx > 0 ? 'mt-4 pt-3 border-top border-2' : ''}">
         <div class="fw-bold mb-1">${idx + 1}. ${escapeHtml(item.nama)} (${escapeHtml(item.kelas)} • ${escapeHtml(item.kamar)}) — Tgl: ${escapeHtml(item.tanggalAsesmen)}</div>
@@ -2211,12 +2417,17 @@
     `).join('');
 
     document.getElementById('modal-kop-title').innerText = items.length > 1
-      ? `Laporan Kesehatan Mental (${items.length} Siswa Terpilih)`
+      ? `Laporan Kesehatan Mental Gabungan (${items.length} Siswa)`
       : `Laporan Kesehatan Mental - ${items[0].nama}`;
 
     document.getElementById('modal-kop-body').innerHTML = `
       <div id="printable-kop-area">
-        ${kopHeaderHtml('LAPORAN HASIL ASESMEN KESEHATAN MENTAL PESERTA DIDIK', 'Ringkasan Hasil Skrining & Evaluasi Pendampingan Otomatis')}
+        ${kopHeaderHtml(
+          items.length > 1
+            ? 'LAPORAN REKAPITULASI GABUNGAN KESEHATAN MENTAL SISWA'
+            : 'LAPORAN ASESMEN DAN PEMANTAUAN KESEHATAN MENTAL SISWA',
+          'Ringkasan Hasil Skrining & Evaluasi Pendampingan Otomatis'
+        )}
         ${blocksHtml}
         ${signatureBlockHtml()}
       </div>
@@ -2339,7 +2550,7 @@
     document.getElementById('modal-kop-title').innerText = `Assessment Anak Asuh - ${item.nama}`;
     document.getElementById('modal-kop-body').innerHTML = `
       <div id="printable-kop-area">
-        ${kopHeaderHtml('FORMULIR ASSESSMENT ANAK ASUH', 'Wawancara Awal dan Pemetaan Kebutuhan Anak')}
+        ${kopHeaderHtml('LAPORAN ASESMEN AWAL & KEBUTUHAN ANAK ASUH', 'Wawancara Awal dan Pemetaan Kebutuhan Anak')}
         <div class="small">
           <div class="fw-bold text-primary mt-2 mb-1">A. IDENTITAS ANAK</div>
           <div>Nama / Panggilan: <strong>${escapeHtml(item.nama)}</strong> ${item.namaPanggilan ? `(${escapeHtml(item.namaPanggilan)})` : ''} | Usia: ${escapeHtml(item.usia || '-')} | JK: ${escapeHtml(item.jk || '-')}</div>
@@ -2413,8 +2624,6 @@
   function signatureBlockHtml() {
     const wali = (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra';
     const nipWali = (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-';
-    const ks = (APP_DATA.config && APP_DATA.config.namaKepalaSekolah) || 'Prapti Wardani, M.Pd';
-    const nipKs = (APP_DATA.config && APP_DATA.config.nipKepalaSekolah) || '197203172008012006';
     const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
     return `
       <div class="mt-3 small">
@@ -2422,17 +2631,17 @@
         <div class="row text-center">
           <div class="col-6">
             <div>Mengetahui,</div>
-            <div class="fw-bold">Kepala SRT 2 Surabaya</div>
+            <div class="fw-bold">Wali Asrama</div>
             <div style="height:48px;"></div>
-            <div class="fw-bold text-decoration-underline">${escapeHtml(ks)}</div>
-            <div>NIP. ${escapeHtml(nipKs)}</div>
+            <div class="fw-bold">_____________________________</div>
+            <div>NIP/NIPPPK. ............................</div>
           </div>
           <div class="col-6">
             <div>&nbsp;</div>
-            <div class="fw-bold">Asesor / Wali Asuh</div>
+            <div class="fw-bold">Wali Asuh Pendamping</div>
             <div style="height:48px;"></div>
             <div class="fw-bold text-decoration-underline">${escapeHtml(wali)}</div>
-            <div>NIP. ${escapeHtml(nipWali)}</div>
+            <div>NIPPPK. ${escapeHtml(nipWali)}</div>
           </div>
         </div>
       </div>
@@ -2454,10 +2663,10 @@
 
   async function generatePdfDariServer() {
     if (!serverPdfActionContext) return;
-    showLoader('Membuat PDF resmi ber-Kop Sekolah di Google Drive...');
+    showLoader('Membuat PDF menggunakan template Google Docs resmi di Drive...');
     try {
       const res = await apiPost(serverPdfActionContext.action, serverPdfActionContext.payload);
-      alert(`PDF berhasil dibuat: ${res.fileName}`);
+      alert(`PDF berhasil dibuat dan disimpan ke folder Drive: ${res.fileName}`);
       if (res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
       alert('Gagal membuat PDF di server: ' + err.message);
@@ -2493,16 +2702,18 @@
       idLaporan: document.getElementById('pdf-id-laporan').value,
       namaWaliAsuh: document.getElementById('pdf-nama-wali').value,
       nipWaliAsuh: document.getElementById('pdf-nip-wali').value,
+      nipWaliAsrama: document.getElementById('pdf-nip-koord').value,
       nipKoordinator: document.getElementById('pdf-nip-koord').value,
       includeSensitive: document.getElementById('pdf-include-sensitive').checked
     };
 
-    showLoader('Membuat PDF ber-Kop Sekolah...');
+    showLoader('Membuat PDF menggunakan template Google Docs resmi...');
     try {
       const res = await apiPost('generateLaporanPDF', params);
       const box = document.getElementById('pdf-result-box');
-      box.innerHTML = `PDF berhasil dibuat!<br><a href="${escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success mt-2 fw-bold"><i class="bi bi-download"></i> Buka / Unduh ${escapeHtml(res.fileName)}</a>`;
+      box.innerHTML = `PDF berhasil dibuat: <a href="${res.pdfUrl}" target="_blank" rel="noopener noreferrer" class="fw-bold">${escapeHtml(res.fileName)}</a>`;
       box.classList.remove('d-none');
+      await loadData();
     } catch (err) {
       alert('Gagal membuat PDF: ' + err.message);
     } finally {
@@ -2511,12 +2722,7 @@
   }
 
   function escapeHtml(str) {
-    return String(str ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
   }
 </script>
 </body>
