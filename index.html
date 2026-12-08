@@ -117,14 +117,14 @@
         <div class="row g-2 mb-2">
           <div class="col-6">
             <label class="form-label small fw-semibold">Jenis Pencatatan *</label>
-            <select class="form-select" id="input-tipe" required>
+            <select class="form-select" id="input-tipe" onchange="triggerAutoRtlMasalahKasus()" required>
               <option value="Masalah Harian">Masalah Harian</option>
               <option value="Kasus Khusus">Kasus Khusus (Eskalasi)</option>
             </select>
           </div>
           <div class="col-6">
             <label class="form-label small fw-semibold">Tingkat Urgensi</label>
-            <select class="form-select" id="input-urgensi">
+            <select class="form-select" id="input-urgensi" onchange="triggerAutoRtlMasalahKasus()">
               <option value="Rendah">Rendah</option>
               <option value="Sedang" selected>Sedang</option>
               <option value="Tinggi / Mendesak">Tinggi / Mendesak</option>
@@ -143,7 +143,7 @@
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold">Kategori</label>
-          <select class="form-select" id="input-kategori">
+          <select class="form-select" id="input-kategori" onchange="triggerAutoRtlMasalahKasus()">
             <option value="Adaptasi & Emosional">Adaptasi & Emosional</option>
             <option value="Kedisiplinan & Tata Tertib">Kedisiplinan & Tata Tertib</option>
             <option value="Relasi Pertemanan / Konflik">Relasi Pertemanan / Konflik</option>
@@ -155,7 +155,7 @@
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold">Kronologi Kejadian *</label>
-          <textarea class="form-control" id="input-kronologi" rows="3" placeholder="Tuliskan kronologi singkat dan jelas..." required></textarea>
+          <textarea class="form-control" id="input-kronologi" rows="3" placeholder="Tuliskan kronologi singkat dan jelas..." onblur="triggerAutoRtlMasalahKasus()" required></textarea>
         </div>
         <div class="mb-2">
           <label class="form-label small fw-semibold">Tindakan / Pendampingan Wali Asuh *</label>
@@ -176,8 +176,13 @@
           </div>
         </div>
         <div class="mb-3">
-          <label class="form-label small fw-semibold">Rencana Tindak Lanjut (RTL)</label>
-          <input type="text" class="form-control" id="input-rtl" placeholder="Pemantauan lanjutan...">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <label class="form-label small fw-semibold mb-0">Rencana Tindak Lanjut (RTL) — Otomatis AI</label>
+            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="btn-ai-rtl" onclick="generateAiRtlForm(true)">
+              <i class="bi bi-stars"></i> Isi Otomatis AI
+            </button>
+          </div>
+          <textarea class="form-control form-control-sm" id="input-rtl" rows="2" oninput="rtlEditedManually = true" placeholder="Otomatis menyesuaikan kategori & kronologi kejadian..."></textarea>
         </div>
         <button type="submit" class="btn btn-primary w-100 fw-bold py-2"><i class="bi bi-save"></i> Simpan Catatan</button>
       </form>
@@ -747,8 +752,13 @@
             </div>
           </div>
           <div class="mb-3">
-            <label class="form-label small fw-semibold">Rencana Tindak Lanjut (RTL)</label>
-            <input type="text" class="form-control form-control-sm" id="edit-lap-rtl">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <label class="form-label small fw-semibold mb-0">Rencana Tindak Lanjut (RTL)</label>
+              <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="generateAiRtlEditForm()">
+                <i class="bi bi-stars"></i> Isi Otomatis AI
+              </button>
+            </div>
+            <textarea class="form-control form-control-sm" id="edit-lap-rtl" rows="2"></textarea>
           </div>
           <button type="submit" class="btn btn-primary w-100 btn-sm fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan Perubahan</button>
         </form>
@@ -1094,6 +1104,8 @@
   let jawabanMentalState = {};
   let selectedMentalIds = new Set();
   let serverPdfActionContext = null;
+  let rtlEditedManually = false;
+  let lastAutoRtlSignature = '';
 
   window.onload = () => {
     const today = new Date().toISOString().split('T')[0];
@@ -1145,7 +1157,7 @@
 
   async function apiGetData() {
     checkWebAppUrl();
-    const res = await fetch(`${WEB_APP_URL}?action=getData`, { method: 'GET' });
+    const res = await fetch(`${WEB_APP_URL}?action=getData`, { method: 'GET', redirect: 'follow' });
     if (!res.ok) throw new Error(`HTTP ${res.status} saat mengambil data`);
     const json = await res.json();
     if (!json.success) throw new Error(json.error || 'Gagal memuat data dari server');
@@ -1156,6 +1168,7 @@
     checkWebAppUrl();
     const res = await fetch(WEB_APP_URL, {
       method: 'POST',
+      redirect: 'follow',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, payload })
     });
@@ -1411,6 +1424,26 @@
     new bootstrap.Modal(document.getElementById('modalEditLaporan')).show();
   }
 
+  async function generateAiRtlEditForm() {
+    const payload = {
+      nama: document.getElementById('edit-lap-siswa-info').value,
+      tipe: document.getElementById('edit-lap-tipe').value,
+      urgensi: document.getElementById('edit-lap-urgensi').value,
+      kategori: document.getElementById('edit-lap-kategori').value,
+      kronologi: document.getElementById('edit-lap-kronologi').value.trim(),
+      tindakan: document.getElementById('edit-lap-tindakan').value.trim()
+    };
+    showLoader('Menyusun RTL otomatis dengan AI...');
+    try {
+      const res = await apiPost('generateAiRtlMasalahKasus', payload);
+      if (res && res.rtl) document.getElementById('edit-lap-rtl').value = res.rtl;
+    } catch (err) {
+      alert('Gagal membuat RTL AI: ' + err.message);
+    } finally {
+      hideLoader();
+    }
+  }
+
   async function submitEditLaporan(e) {
     e.preventDefault();
     const idLaporan = document.getElementById('edit-lap-id').value;
@@ -1515,6 +1548,67 @@
     ).join('');
   }
 
+  // --- AUTO AI RENCANA TINDAK LANJUT (RTL) CATATAN MASALAH / KASUS ---
+  function triggerAutoRtlMasalahKasus() {
+    const kronologi = document.getElementById('input-kronologi').value.trim();
+    const rtlEl = document.getElementById('input-rtl');
+    if (rtlEditedManually && rtlEl.value.trim() !== '') return;
+    if (!kronologi) return;
+    generateAiRtlForm(false);
+  }
+
+  async function generateAiRtlForm(forceManual = false) {
+    const idSiswa = document.getElementById('input-siswa').value;
+    const siswa = APP_DATA.siswa.find(s => s.id === idSiswa) || {};
+    const kategori = document.getElementById('input-kategori').value;
+    const kronologi = document.getElementById('input-kronologi').value.trim();
+    const tipe = document.getElementById('input-tipe').value;
+    const urgensi = document.getElementById('input-urgensi').value;
+    const tindakan = document.getElementById('input-tindakan').value.trim();
+
+    if (forceManual && !kronologi) {
+      alert('Isi kronologi kejadian terlebih dahulu agar AI dapat menyesuaikan RTL.');
+      return;
+    }
+
+    const signature = `${kategori}|${urgensi}|${tipe}|${kronologi}`;
+    if (!forceManual && signature === lastAutoRtlSignature) return;
+    lastAutoRtlSignature = signature;
+
+    const btn = document.getElementById('btn-ai-rtl');
+    const rtlEl = document.getElementById('input-rtl');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Menyusun...';
+    }
+    if (!rtlEl.value.trim()) {
+      rtlEl.placeholder = 'AI sedang menyusun rencana tindak lanjut...';
+    }
+
+    try {
+      const res = await apiPost('generateAiRtlMasalahKasus', {
+        nama: siswa.nama || '',
+        tipe,
+        urgensi,
+        kategori,
+        kronologi,
+        tindakan
+      });
+      if (res && res.rtl) {
+        rtlEl.value = res.rtl;
+        if (forceManual) rtlEditedManually = false;
+      }
+    } catch (err) {
+      if (forceManual) alert('Gagal mengisi RTL AI: ' + err.message);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="bi bi-stars"></i> Isi Otomatis AI';
+      }
+      rtlEl.placeholder = 'Otomatis menyesuaikan kategori & kronologi kejadian...';
+    }
+  }
+
   async function submitLaporan(e) {
     e.preventDefault();
     const idSiswa = document.getElementById('input-siswa').value;
@@ -1538,10 +1632,12 @@
       rtl: document.getElementById('input-rtl').value
     };
 
-    showLoader('Menyimpan catatan...');
+    showLoader('Menyimpan catatan & menyusun RTL AI...');
     try {
       await apiPost('saveMasalahKasus', payload);
       document.getElementById('form-laporan').reset();
+      rtlEditedManually = false;
+      lastAutoRtlSignature = '';
       const today = new Date().toISOString().split('T')[0];
       const nowTime = new Date().toTimeString().slice(0, 5);
       document.getElementById('input-tanggal').value = today;
@@ -2119,7 +2215,14 @@
       return;
     }
 
-    serverPdfActionContext = { action: 'generateLaporanPerkembanganPDF', payload: { idSiswa: s.id } };
+    serverPdfActionContext = {
+      action: 'generateLaporanPerkembanganPDF',
+      payload: {
+        idSiswa: s.id,
+        namaWaliAsuh: (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra',
+        nipWaliAsuh: (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-'
+      }
+    };
 
     const rowsHtml = items.map((r, i) => `
       <tr>
@@ -2160,7 +2263,14 @@
       .sort((a, b) => `${a.tanggal || ''} ${a.waktu || ''}`.localeCompare(`${b.tanggal || ''} ${b.waktu || ''}`));
 
     if (!items.length) return;
-    serverPdfActionContext = { action: 'generateLaporanRekapKasusPDF', payload: { idSiswa: idSiswa } };
+    serverPdfActionContext = {
+      action: 'generateLaporanRekapKasusPDF',
+      payload: {
+        idSiswa: idSiswa,
+        namaWaliAsuh: (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra',
+        nipWaliAsuh: (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-'
+      }
+    };
 
     const rowsHtml = items.map((r, i) => `
       <tr>
@@ -2389,7 +2499,14 @@
     const items = (APP_DATA.asesmenMentalList || []).filter(a => ids.includes(a.idAsesmen));
     if (!items.length) return;
 
-    serverPdfActionContext = { action: 'generateLaporanAsesmenMentalPDF', payload: { idAsesmenList: ids } };
+    serverPdfActionContext = {
+      action: 'generateLaporanAsesmenMentalPDF',
+      payload: {
+        idAsesmenList: ids,
+        namaWaliAsuh: (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra',
+        nipWaliAsuh: (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-'
+      }
+    };
 
     const blocksHtml = items.map((item, idx) => `
       <div class="${idx > 0 ? 'mt-4 pt-3 border-top border-2' : ''}">
@@ -2527,16 +2644,16 @@
     container.innerHTML = items.slice(0, 20).map(item => `
       <div class="card card-custom p-3 mb-2 border">
         <div class="d-flex justify-content-between align-items-start mb-1">
-          <div class="fw-bold">${escapeHtml(item.nama)} <span class="text-muted small fw-normal">(${escapeHtml(item.kelas)} • ${escapeHtml(item.kamar)})</span></div>
-          <small class="text-muted">${escapeHtml(item.tanggalAssessment)}</small>
-        </div>
-        <div class="small text-secondary mb-1"><strong>Kekuatan & Potensi:</strong> ${escapeHtml(item.h1KekuatanPotensi || '-')}</div>
-        <div class="small text-secondary mb-2"><strong>Kebutuhan & Rencana:</strong> ${escapeHtml(item.h2KebutuhanRencana || '-')}</div>
-        <div class="text-end pt-2 border-top">
+          <div>
+            <div class="fw-bold">${escapeHtml(item.nama)} ${item.namaPanggilan ? `(${escapeHtml(item.namaPanggilan)})` : ''}</div>
+            <div class="small text-muted">${escapeHtml(item.kelas)} • ${escapeHtml(item.kamar)} • Tgl: ${escapeHtml(item.tanggalAssessment)}</div>
+          </div>
           <button type="button" class="btn btn-danger btn-sm py-1 px-2 fw-semibold" onclick="bukaLaporanAnakAsuhKop('${escapeHtml(item.idAsesmenAnak)}')">
             <i class="bi bi-file-earmark-pdf"></i> Cetak Ber-Kop
           </button>
         </div>
+        <div class="small mt-1"><strong>Kekuatan & Potensi:</strong> ${escapeHtml(item.h1KekuatanPotensi || '-')}</div>
+        <div class="small text-secondary mt-1"><strong>Rencana Pendampingan:</strong> ${escapeHtml(item.h2KebutuhanRencana || '-')}</div>
       </div>
     `).join('');
   }
@@ -2545,59 +2662,68 @@
     const item = (APP_DATA.asesmenAnakAsuhList || []).find(a => a.idAsesmenAnak === idAsesmenAnak);
     if (!item) return;
 
-    serverPdfActionContext = { action: 'generateLaporanAsesmenAnakAsuhPDF', payload: { idAsesmenAnak: item.idAsesmenAnak } };
+    serverPdfActionContext = {
+      action: 'generateLaporanAsesmenAnakAsuhPDF',
+      payload: {
+        idAsesmenAnak: item.idAsesmenAnak,
+        namaWaliAsuh: item.namaPewawancara || ((APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra'),
+        nipWaliAsuh: item.nipPewawancara || ((APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-')
+      }
+    };
 
     document.getElementById('modal-kop-title').innerText = `Assessment Anak Asuh - ${item.nama}`;
     document.getElementById('modal-kop-body').innerHTML = `
-      <div id="printable-kop-area">
-        ${kopHeaderHtml('LAPORAN ASESMEN AWAL & KEBUTUHAN ANAK ASUH', 'Wawancara Awal dan Pemetaan Kebutuhan Anak')}
-        <div class="small">
-          <div class="fw-bold text-primary mt-2 mb-1">A. IDENTITAS ANAK</div>
-          <div>Nama / Panggilan: <strong>${escapeHtml(item.nama)}</strong> ${item.namaPanggilan ? `(${escapeHtml(item.namaPanggilan)})` : ''} | Usia: ${escapeHtml(item.usia || '-')} | JK: ${escapeHtml(item.jk || '-')}</div>
-          <div>TTL: ${escapeHtml(item.ttl || '-')} | Asal: ${escapeHtml(item.alamatAsal || '-')}</div>
-          <div>Kelas / Kamar: ${escapeHtml(item.kelas || '-')} / ${escapeHtml(item.kamar || '-')} | Anak ke-${escapeHtml(item.anakKe || '-')} dari ${escapeHtml(item.dariBersaudara || '-')} bersaudara</div>
-          <div>Anggota keluarga / tinggal bersama: ${escapeHtml(item.anggotaSerumah || '-')}</div>
+      <div id="printable-kop-area" class="small">
+        ${kopHeaderHtml('FORMULIR ASSESSMENT ANAK ASUH', 'Wawancara Awal dan Pemetaan Kebutuhan Anak')}
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">A. IDENTITAS ANAK</div>
+        <table class="table table-sm table-borderless mb-2">
+          <tr><td style="width:190px;">Nama Lengkap</td><td>: ${escapeHtml(item.nama)}</td><td style="width:130px;">Nama Panggilan</td><td>: ${escapeHtml(item.namaPanggilan || '-')}</td></tr>
+          <tr><td>Usia / Jenis Kelamin</td><td>: ${escapeHtml(item.usia || '-')} / ${escapeHtml(item.jk || '-')}</td><td>Tempat, Tgl Lahir</td><td>: ${escapeHtml(item.ttl || '-')}</td></tr>
+          <tr><td>Asal / Alamat Sebelumnya</td><td colspan="3">: ${escapeHtml(item.alamatAsal || '-')}</td></tr>
+          <tr><td>Sekolah / Kelas / Kamar</td><td>: ${escapeHtml(item.kelas)} / ${escapeHtml(item.kamar)}</td><td>Anak ke-</td><td>: ${escapeHtml(item.anakKe || '-')} dari ${escapeHtml(item.dariBersaudara || '-')} bersaudara</td></tr>
+          <tr><td>Anggota Keluarga Serumah</td><td colspan="3">: ${escapeHtml(item.anggotaSerumah || '-')}</td></tr>
+        </table>
 
-          <div class="fw-bold text-primary mt-2 mb-1">B. LATAR BELAKANG KELUARGA</div>
-          <div>Kondisi keluarga & ortu: ${escapeHtml(item.b1KondisiOrtu || '-')}</div>
-          <div>Tinggal sebelumnya & kedekatan: ${escapeHtml(item.b2TinggalSebelumnya || '-')}</div>
-          <div>Alasan tinggal di pengasuhan: ${escapeHtml(item.b3AlasanPengasuhan || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">B. LATAR BELAKANG KELUARGA</div>
+        <p class="mb-2">1. Kondisi keluarga & ortu: ${escapeHtml(item.b1KondisiOrtu || '-')}<br>
+        2. Tinggal sebelumnya & figur terdekat: ${escapeHtml(item.b2TinggalSebelumnya || '-')}<br>
+        3. Alasan tinggal di pengasuhan: ${escapeHtml(item.b3AlasanPengasuhan || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">C. PENDIDIKAN DAN KEBIASAAN BELAJAR</div>
-          <div>Pelajaran & kebiasaan belajar: ${escapeHtml(item.c1PelajaranKebiasaan || '-')}</div>
-          <div>Kesulitan belajar / pergaulan: ${escapeHtml(item.c2KesulitanBelajarGaul || '-')}</div>
-          <div>Cita-cita & dukungan belajar: ${escapeHtml(item.c3CitaCitaDukungan || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">C. PENDIDIKAN DAN KEBIASAAN BELAJAR</div>
+        <p class="mb-2">1. Pelajaran & kebiasaan belajar: ${escapeHtml(item.c1PelajaranKebiasaan || '-')}<br>
+        2. Kesulitan belajar / pergaulan: ${escapeHtml(item.c2KesulitanBelajarGaul || '-')}<br>
+        3. Cita-cita & dukungan dibutuhkan: ${escapeHtml(item.c3CitaCitaDukungan || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">D. KESEHATAN DAN KEMANDIRIAN</div>
-          <div>Kesehatan, alergi, obat, kebutuhan khusus: ${escapeHtml(item.d1KesehatanAlergiObat || '-')}</div>
-          <div>Pola makan & tidur: ${escapeHtml(item.d2PolaMakanTidur || '-')}</div>
-          <div>Kemandirian & bantuan dibutuhkan: ${escapeHtml(item.d3KemandirianBantuan || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">D. KESEHATAN DAN KEMANDIRIAN</div>
+        <p class="mb-2">1. Kondisi kesehatan, alergi, obat rutin: ${escapeHtml(item.d1KesehatanAlergiObat || '-')}<br>
+        2. Pola makan dan tidur: ${escapeHtml(item.d2PolaMakanTidur || '-')}<br>
+        3. Kemandirian & hal perlu dibantu: ${escapeHtml(item.d3KemandirianBantuan || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">E. EMOSI, RELASI SOSIAL, DAN RASA AMAN</div>
-          <div>Hal senang/nyaman & cara menghadapi masalah: ${escapeHtml(item.e1HalSenangCaraMasalah || '-')}</div>
-          <div>Orang dipercaya: ${escapeHtml(item.e2OrangDipercaya || '-')}</div>
-          <div>Relasi teman & rasa aman: ${escapeHtml(item.e3RelasiRasaAman || '-')}</div>
-          <div>Dukungan diharapkan dari pendamping: ${escapeHtml(item.e4DukunganPendamping || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">E. EMOSI, RELASI SOSIAL, DAN RASA AMAN</div>
+        <p class="mb-2">1. Hal membuat senang & cara hadapi masalah: ${escapeHtml(item.e1HalSenangCaraMasalah || '-')}<br>
+        2. Orang paling dipercaya: ${escapeHtml(item.e2OrangDipercaya || '-')}<br>
+        3. Hubungan teman & rasa aman: ${escapeHtml(item.e3RelasiRasaAman || '-')}<br>
+        4. Dukungan diharapkan dari pendamping: ${escapeHtml(item.e4DukunganPendamping || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">F. MINAT, BAKAT, DAN HARAPAN</div>
-          <div>Hobi, minat, bakat: ${escapeHtml(item.f1HobiMinatBakat || '-')}</div>
-          <div>Harapan selama di pengasuhan: ${escapeHtml(item.f2HarapanPengasuhan || '-')}</div>
-          <div>Kebutuhan utama & target dekat: ${escapeHtml(item.f3KebutuhanTarget || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">F. MINAT, BAKAT, DAN HARAPAN</div>
+        <p class="mb-2">1. Hobi, minat, bakat: ${escapeHtml(item.f1HobiMinatBakat || '-')}<br>
+        2. Harapan tinggal di pengasuhan: ${escapeHtml(item.f2HarapanPengasuhan || '-')}<br>
+        3. Kebutuhan utama & target dekat: ${escapeHtml(item.f3KebutuhanTarget || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">G. CATATAN OBSERVASI PEWAWANCARA</div>
-          <div>Kesan, komunikasi, kenyamanan: ${escapeHtml(item.g1KesanKomunikasi || '-')}</div>
-          <div>Kekuatan / potensi: ${escapeHtml(item.g2KekuatanPotensiObs || '-')}</div>
-          <div>Hal perlu diperhatikan / tindak lanjut: ${escapeHtml(item.g3PerhatianTindakLanjut || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">G. CATATAN OBSERVASI PEWAWANCARA</div>
+        <p class="mb-2">1. Kesan umum & komunikasi: ${escapeHtml(item.g1KesanKomunikasi || '-')}<br>
+        2. Kekuatan / potensi anak: ${escapeHtml(item.g2KekuatanPotensiObs || '-')}<br>
+        3. Hal perlu diperhatikan / ditindaklanjuti: ${escapeHtml(item.g3PerhatianTindakLanjut || '-')}</p>
 
-          <div class="fw-bold text-primary mt-2 mb-1">H. RINGKASAN DAN RENCANA PENDAMPINGAN (AI)</div>
-          <table class="table table-sm table-bordered mb-2">
-            <thead class="table-light"><tr><th style="width:32%;">Aspek</th><th>Ringkasan</th></tr></thead>
-            <tbody>
-              <tr><td><strong>Kekuatan dan potensi</strong></td><td>${escapeHtml(item.h1KekuatanPotensi || '-')}</td></tr>
-              <tr><td><strong>Kebutuhan prioritas dan rencana pendampingan</strong></td><td>${escapeHtml(item.h2KebutuhanRencana || '-')}</td></tr>
-            </tbody>
-          </table>
-          <div class="text-muted">Tanggal assessment: ${escapeHtml(item.tanggalAssessment)} | Pewawancara: ${escapeHtml(item.namaPewawancara || '-')}</div>
+        <div class="fw-bold text-primary border-bottom pb-1 mb-1">H. RINGKASAN DAN RENCANA PENDAMPINGAN (OTOMATIS AI)</div>
+        <div class="p-2 bg-light border rounded mb-2">
+          <div><strong>1. Kekuatan dan potensi:</strong> ${escapeHtml(item.h1KekuatanPotensi || '-')}</div>
+          <div class="mt-1"><strong>2. Kebutuhan prioritas dan rencana pendampingan:</strong> ${escapeHtml(item.h2KebutuhanRencana || '-')}</div>
+        </div>
+
+        <div class="d-flex justify-content-between mt-3">
+          <div>Tanggal Assessment: <strong>${escapeHtml(item.tanggalAssessment)}</strong></div>
+          <div>Nama & Tanda Tangan Pewawancara: <strong>${escapeHtml(item.namaPewawancara || '-')}</strong></div>
         </div>
         ${signatureBlockHtml()}
       </div>
@@ -2605,18 +2731,19 @@
     new bootstrap.Modal(document.getElementById('modalLaporanKop')).show();
   }
 
-  function kopHeaderHtml(judul, subJudul) {
+  // --- HELPER KOP SURAT & TANDA TANGAN ---
+  function kopHeaderHtml(judul, subjudul) {
     return `
       <div class="kop-box">
         <div style="font-size:12px;font-weight:700;">KEMENTERIAN SOSIAL REPUBLIK INDONESIA</div>
-        <div style="font-size:10.5px;font-weight:700;">PUSAT PENDIDIKAN, PELATIHAN DAN PENGEMBANGAN PROFESI</div>
-        <div style="font-size:11.5px;font-weight:700;">SEKOLAH RAKYAT TERINTEGRASI 2 KOTA SURABAYA</div>
-        <div style="font-size:8.5px;">Jl. Kedung Cowek, Kel. Kedung Cowek, Kec. Bulak Surabaya, Jawa Timur 60125</div>
-        <div style="font-size:8px;">Pos-El: srma21surabaya@gmail.com | Laman: www.srma21sby.sch.id</div>
+        <div style="font-size:11px;font-weight:700;">PUSAT PENDIDIKAN, PELATIHAN DAN PENGEMBANGAN PROFESI</div>
+        <div style="font-size:15px;font-weight:800;letter-spacing:0.3px;">SEKOLAH RAKYAT TERINTEGRASI 2 KOTA SURABAYA</div>
+        <div style="font-size:10px;">Jl. Kedung Cowek, Kel. Kedung Cowek, Kec. Bulak Surabaya, Jawa Timur 60125</div>
+        <div style="font-size:10px;">Pos-El : srma21surabaya@gmail.com | Laman : www.srma21sby.sch.id</div>
       </div>
-      <div class="text-center mb-2">
-        <div class="fw-bold text-decoration-underline">${escapeHtml(judul)}</div>
-        ${subJudul ? `<div class="small text-muted">${escapeHtml(subJudul)}</div>` : ''}
+      <div class="text-center mb-3">
+        <div class="fw-bold" style="font-size:13px;text-decoration:underline;">${escapeHtml(judul)}</div>
+        ${subjudul ? `<div class="small text-muted">${escapeHtml(subjudul)}</div>` : ''}
       </div>
     `;
   }
@@ -2624,73 +2751,92 @@
   function signatureBlockHtml() {
     const wali = (APP_DATA.config && APP_DATA.config.namaWaliAsuh) || 'Eka Nugraha Perdana Putra';
     const nipWali = (APP_DATA.config && APP_DATA.config.nipWaliAsuh) || '-';
-    const tgl = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const ks = (APP_DATA.config && APP_DATA.config.namaKepalaSekolah) || 'Prapti Wardani, M.Pd';
+    const nipKs = (APP_DATA.config && APP_DATA.config.nipKepalaSekolah) || '197203172008012006';
+    const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
     return `
-      <div class="mt-3 small">
-        <div class="text-end mb-2">Surabaya, ${escapeHtml(tgl)}</div>
-        <div class="row text-center">
-          <div class="col-6">
-            <div>Mengetahui,</div>
-            <div class="fw-bold">Wali Asrama</div>
-            <div style="height:48px;"></div>
-            <div class="fw-bold">_____________________________</div>
-            <div>NIP/NIPPPK. ............................</div>
-          </div>
-          <div class="col-6">
-            <div>&nbsp;</div>
-            <div class="fw-bold">Wali Asuh Pendamping</div>
-            <div style="height:48px;"></div>
-            <div class="fw-bold text-decoration-underline">${escapeHtml(wali)}</div>
-            <div>NIPPPK. ${escapeHtml(nipWali)}</div>
-          </div>
-        </div>
-      </div>
+      <table class="table table-borderless small mt-4 text-center" style="page-break-inside:avoid;">
+        <tr>
+          <td style="width:50%;">
+            Mengetahui,<br>Kepala Sekolah<br><br><br>
+            <strong><u>${escapeHtml(ks)}</u></strong><br>
+            NIP. ${escapeHtml(nipKs)}
+          </td>
+          <td style="width:50%;">
+            Surabaya, ${escapeHtml(tgl)}<br>Wali Asuh Pembimbing<br><br><br>
+            <strong><u>${escapeHtml(wali)}</u></strong><br>
+            NIPPPK. ${escapeHtml(nipWali)}
+          </td>
+        </tr>
+      </table>
     `;
   }
 
   function cetakPratinjauKop() {
     const area = document.getElementById('printable-kop-area');
     if (!area) return;
-    const win = window.open('', '_blank');
+    const win = window.open('', '_blank', 'width=850,height=950');
+    if (!win) {
+      alert('Izinkan pop-up browser untuk mencetak atau menyimpan PDF.');
+      return;
+    }
     win.document.write(`
-      <html><head><title>Cetak Laporan SRT 2</title>
-      <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-      <style>body{padding:20px;font-family:Arial,sans-serif;} .kop-box{border-bottom:3px solid #111;padding-bottom:8px;margin-bottom:12px;text-align:center;} @media print {.no-print{display:none;}}</style>
-      </head><body>${area.innerHTML}<script>window.onload=()=>window.print();<\/script></body></html>
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <title>Cetak Laporan - SRT 2 Surabaya</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+          body { font-family: 'Times New Roman', serif; padding: 18px; color: #000; }
+          .kop-box { border-bottom: 3px solid #000; padding-bottom: 6px; margin-bottom: 12px; text-align: center; }
+          @media print { @page { size: A4; margin: 14mm; } }
+        </style>
+      </head>
+      <body>${area.innerHTML}</body>
+      </html>
     `);
     win.document.close();
+    win.focus();
+    setTimeout(() => { win.print(); }, 400);
   }
 
   async function generatePdfDariServer() {
     if (!serverPdfActionContext) return;
-    showLoader('Membuat PDF menggunakan template Google Docs resmi di Drive...');
+    showLoader('Membuat PDF resmi dari Template Google Docs...');
     try {
       const res = await apiPost(serverPdfActionContext.action, serverPdfActionContext.payload);
-      alert(`PDF berhasil dibuat dan disimpan ke folder Drive: ${res.fileName}`);
-      if (res.pdfUrl) window.open(res.pdfUrl, '_blank', 'noopener,noreferrer');
+      if (res && res.pdfUrl) {
+        window.open(res.pdfUrl, '_blank', 'noopener,noreferrer');
+      }
     } catch (err) {
-      alert('Gagal membuat PDF di server: ' + err.message);
+      alert('Gagal membuat PDF Drive: ' + err.message);
     } finally {
       hideLoader();
     }
   }
 
-  async function salinTeksWA(elementId) {
-    const text = document.getElementById(elementId).textContent || '';
-    try {
-      await navigator.clipboard.writeText(text);
-      alert('Teks berhasil disalin ke clipboard. Silakan tempel (paste) langsung ke WhatsApp.');
-    } catch (_) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      alert('Teks berhasil disalin ke clipboard. Silakan tempel (paste) langsung ke WhatsApp.');
+  function salinTeksWA(elementId) {
+    const text = document.getElementById(elementId).textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Rekap berhasil disalin! Silakan tempel (paste) di WhatsApp.');
+      }).catch(() => fallbackCopyText(text));
+    } else {
+      fallbackCopyText(text);
     }
   }
 
+  function fallbackCopyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    alert('Rekap berhasil disalin! Silakan tempel (paste) di WhatsApp.');
+  }
+
+  // --- CETAK PDF KOP SEKOLAH (SATUAN) ---
   function bukaModalPDF(idLaporan) {
     document.getElementById('pdf-id-laporan').value = idLaporan;
     document.getElementById('pdf-result-box').classList.add('d-none');
@@ -2702,27 +2848,30 @@
       idLaporan: document.getElementById('pdf-id-laporan').value,
       namaWaliAsuh: document.getElementById('pdf-nama-wali').value,
       nipWaliAsuh: document.getElementById('pdf-nip-wali').value,
-      nipWaliAsrama: document.getElementById('pdf-nip-koord').value,
       nipKoordinator: document.getElementById('pdf-nip-koord').value,
       includeSensitive: document.getElementById('pdf-include-sensitive').checked
     };
 
-    showLoader('Membuat PDF menggunakan template Google Docs resmi...');
+    showLoader('Membuat PDF resmi Kop Sekolah...');
     try {
       const res = await apiPost('generateLaporanPDF', params);
       const box = document.getElementById('pdf-result-box');
-      box.innerHTML = `PDF berhasil dibuat: <a href="${res.pdfUrl}" target="_blank" rel="noopener noreferrer" class="fw-bold">${escapeHtml(res.fileName)}</a>`;
       box.classList.remove('d-none');
+      box.innerHTML = `PDF berhasil dibuat: <a href="${escapeHtml(res.pdfUrl)}" target="_blank" rel="noopener noreferrer" class="fw-bold text-decoration-underline">Buka / Unduh PDF (${escapeHtml(res.fileName)})</a>`;
       await loadData();
     } catch (err) {
       alert('Gagal membuat PDF: ' + err.message);
-    } finally {
       hideLoader();
     }
   }
 
   function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 </script>
 </body>
