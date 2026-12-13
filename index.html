@@ -152,7 +152,7 @@
         <div class="row g-2 mb-2">
           <div class="col-6">
             <label class="form-label small fw-semibold">Jenis Pendampingan *</label>
-            <select class="form-select" id="damping-jenis" required>
+            <select class="form-select" id="damping-jenis" onchange="toggleDampingJenisManual()" required>
               <option value="Pendampingan Rumah Sakit / Puskesmas">Pendampingan Rumah Sakit / Puskesmas</option>
               <option value="Pendampingan Lomba / Kegiatan Luar">Pendampingan Lomba / Kegiatan Luar</option>
               <option value="Kunjungan Rumah / Keluarga">Kunjungan Rumah / Keluarga</option>
@@ -162,6 +162,10 @@
           </div>
           <div class="col-6"><label class="form-label small fw-semibold">Lokasi / Tempat *</label><input type="text" class="form-control" id="damping-lokasi" placeholder="Misal: RSUD / Puskesmas / Gor" required></div>
         </div>
+        <div class="mb-2 d-none" id="damping-jenis-manual-wrap">
+          <label class="form-label small fw-semibold text-primary">Nama Kegiatan Pendampingan (Manual) *</label>
+          <input type="text" class="form-control form-control-sm" id="damping-jenis-manual" placeholder="Tuliskan nama kegiatan asrama lainnya...">
+        </div>
         <div class="row g-2 mb-2">
           <div class="col-7"><label class="form-label small fw-semibold">Tanggal</label><input type="date" class="form-control" id="damping-tanggal" required></div>
           <div class="col-5"><label class="form-label small fw-semibold">Waktu (WIB)</label><input type="time" class="form-control" id="damping-waktu" required></div>
@@ -169,7 +173,33 @@
         <div class="mb-2"><label class="form-label small fw-semibold">Kondisi Siswa / Kronologi Pendampingan *</label><textarea class="form-control" id="damping-kondisi" rows="3" placeholder="Catat kondisi kesehatan / jalannya kegiatan..." required></textarea></div>
         <div class="mb-2"><label class="form-label small fw-semibold">Tindakan / Diagnosa / Hasil Pendampingan *</label><textarea class="form-control" id="damping-hasil" rows="2" placeholder="Diagnosa dokter / obat / hasil kegiatan..." required></textarea></div>
         <div class="mb-3"><label class="form-label small fw-semibold">Rencana Tindak Lanjut (RTL)</label><input type="text" class="form-control" id="damping-rtl" placeholder="Kontrol lanjutan, pemantauan obat, dll."></div>
-        <button type="submit" class="btn btn-primary w-100 fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan & Siapkan Laporan WA</button>
+
+        <!-- Dokumentasi Foto 1 & 2 sesuai Template -->
+        <div class="border rounded p-2 mb-3 bg-light">
+          <div class="fw-bold small text-primary mb-2"><i class="bi bi-camera"></i> Dokumentasi Foto Pendampingan (Opsional)</div>
+          <div class="row g-2">
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold mb-1">Foto Dokumentasi 1</label>
+              <input type="file" class="form-control form-control-sm" id="damping-foto-1" accept="image/*" capture="environment" onchange="handleFotoDamping(event, 1)">
+              <input type="text" class="form-control form-control-sm mt-1" id="damping-ket-foto-1" placeholder="Keterangan foto 1 (opsional)">
+              <div class="mt-2 d-none" id="damping-foto-1-preview-wrap">
+                <img id="damping-foto-1-preview" class="preview-thumb" alt="Pratinjau Foto 1">
+                <div><button type="button" class="btn btn-sm btn-outline-danger mt-1 py-0" onclick="hapusFotoDamping(1)"><i class="bi bi-trash"></i> Hapus Foto 1</button></div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6">
+              <label class="form-label small fw-semibold mb-1">Foto Dokumentasi 2</label>
+              <input type="file" class="form-control form-control-sm" id="damping-foto-2" accept="image/*" capture="environment" onchange="handleFotoDamping(event, 2)">
+              <input type="text" class="form-control form-control-sm mt-1" id="damping-ket-foto-2" placeholder="Keterangan foto 2 (opsional)">
+              <div class="mt-2 d-none" id="damping-foto-2-preview-wrap">
+                <img id="damping-foto-2-preview" class="preview-thumb" alt="Pratinjau Foto 2">
+                <div><button type="button" class="btn btn-sm btn-outline-danger mt-1 py-0" onclick="hapusFotoDamping(2)"><i class="bi bi-trash"></i> Hapus Foto 2</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 fw-bold py-2"><i class="bi bi-check-circle"></i> Simpan & Siapkan Laporan WA / PDF</button>
       </form>
     </div>
     <h6 class="fw-bold mb-2">Riwayat Pendampingan Terbaru</h6>
@@ -459,7 +489,7 @@
   </div>
 </div>
 
-<!-- MODAL WA PENDAMPINGAN & PERKEMBANGAN (GABUNG SATU MODAL GENERIK) -->
+<!-- MODAL WA PENDAMPINGAN & PERKEMBANGAN -->
 <div class="modal fade" id="modalGenericWA" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -470,6 +500,7 @@
       <div class="modal-body"><pre class="wa-preview" id="generic-wa-preview"></pre></div>
       <div class="modal-footer py-2">
         <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" class="btn btn-danger btn-sm fw-bold d-none" id="btn-generic-wa-pdf" onclick="bukaPdfDariGenericWA()"><i class="bi bi-file-earmark-pdf"></i> Cetak PDF</button>
         <button type="button" class="btn btn-success btn-sm fw-bold" onclick="salinTeksWA('generic-wa-preview')"><i class="bi bi-clipboard-check"></i> Salin Teks WA</button>
       </div>
     </div>
@@ -588,7 +619,7 @@
   ];
 
   let APP_DATA = { siswa: [], logs: [], absenSummary: {}, attendanceRecords: [], tanggalList: [], riwayatSakit: [], pendampinganList: [], perkembanganList: [], asesmenMentalList: [], asesmenAnakAsuhList: [], config: {} };
-  let checklistState = {}, modeGabungLaporan = true, fotoPerkembanganBase64 = '', jawabanMentalState = {}, selectedMentalIds = new Set(), serverPdfActionContext = null, rtlEditedManually = false, lastAutoRtlSignature = '';
+  let checklistState = {}, modeGabungLaporan = true, fotoPerkembanganBase64 = '', fotoDampingBase64 = { 1: '', 2: '' }, activeDampingPdfId = '', jawabanMentalState = {}, selectedMentalIds = new Set(), serverPdfActionContext = null, rtlEditedManually = false, lastAutoRtlSignature = '';
 
   const $ = id => document.getElementById(id);
   const val = id => ($(id)?.value || '').trim();
@@ -669,6 +700,7 @@
       APP_DATA = await apiGetData();
       const defaultWali = APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra';
       setVal('pdf-nama-wali', defaultWali);
+      setVal('pdf-nip-wali', APP_DATA.config?.nipWaliAsuh || '199603312026221001');
       if (!val('mental-wali')) setVal('mental-wali', defaultWali);
       if (!val('aa-pewawancara')) setVal('aa-pewawancara', defaultWali);
 
@@ -722,6 +754,25 @@
     sel.innerHTML = list.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.nama)} (${escapeHtml(s.kelas)} - ${escapeHtml(s.kamar)})</option>`).join('');
     if (prevId && list.some(s => s.id === prevId)) sel.value = prevId;
     if (callback) callback();
+  }
+
+  // --- HELPER KOMPRESI FOTO ---
+  function compressImageToDataUrl(file, callback) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const scale = img.width > 800 ? (800 / img.width) : 1;
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        callback(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
   }
 
   // --- DASHBOARD & CATATAN MASALAH/KASUS ---
@@ -1145,19 +1196,57 @@
   }
 
   // --- PENDAMPINGAN SISWA ---
+  function toggleDampingJenisManual() {
+    const isLainnya = $('damping-jenis').value === 'Kegiatan Asrama Lainnya';
+    const wrap = $('damping-jenis-manual-wrap');
+    const inp = $('damping-jenis-manual');
+    wrap.classList.toggle('d-none', !isLainnya);
+    inp.required = isLainnya;
+    if (!isLainnya) inp.value = '';
+  }
+
+  function handleFotoDamping(e, nomor) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    compressImageToDataUrl(file, dataUrl => {
+      fotoDampingBase64[nomor] = dataUrl;
+      $(`damping-foto-${nomor}-preview`).src = dataUrl;
+      $(`damping-foto-${nomor}-preview-wrap`).classList.remove('d-none');
+    });
+  }
+
+  function hapusFotoDamping(nomor) {
+    fotoDampingBase64[nomor] = '';
+    setVal(`damping-foto-${nomor}`, '');
+    $(`damping-foto-${nomor}-preview`).src = '';
+    $(`damping-foto-${nomor}-preview-wrap`).classList.add('d-none');
+  }
+
   async function submitPendampingan(e) {
     e.preventDefault();
     const s = APP_DATA.siswa.find(x => x.id === $('damping-siswa').value);
     if (!s) return;
-    showLoader('Menyimpan laporan pendampingan...');
+
+    const jenisDipilih = $('damping-jenis').value;
+    const jenisFinal = jenisDipilih === 'Kegiatan Asrama Lainnya'
+      ? (val('damping-jenis-manual') || 'Kegiatan Asrama Lainnya')
+      : jenisDipilih;
+
+    showLoader('Menyimpan pendampingan & dokumentasi foto...');
     try {
       const res = await apiPost('savePendampingan', {
         idSiswa: s.id, nama: s.nama, kelas: s.kelas, kamar: s.kamar,
-        jenisPendampingan: $('damping-jenis').value, tanggal: $('damping-tanggal').value,
+        jenisPendampingan: jenisFinal, tanggal: $('damping-tanggal').value,
         waktu: $('damping-waktu').value, lokasi: val('damping-lokasi'),
-        kondisi: val('damping-kondisi'), tindakanHasil: val('damping-hasil'), statusRtl: val('damping-rtl')
+        kondisi: val('damping-kondisi'), tindakanHasil: val('damping-hasil'),
+        statusRtl: val('damping-rtl'),
+        fotoBase64_1: fotoDampingBase64[1], ketFoto1: val('damping-ket-foto-1'),
+        fotoBase64_2: fotoDampingBase64[2], ketFoto2: val('damping-ket-foto-2')
       });
       $('form-pendampingan').reset();
+      toggleDampingJenisManual();
+      hapusFotoDamping(1);
+      hapusFotoDamping(2);
       resetDefaultDates();
       await loadData();
       tampilkanLaporanDampingWA(res.idPendampingan);
@@ -1166,59 +1255,161 @@
 
   function renderPendampingan() {
     const items = APP_DATA.pendampinganList || [];
-    $('list-pendampingan').innerHTML = items.length ? items.slice(0, 20).map(p => `
-      <div class="card card-custom p-3">
-        <div class="d-flex justify-content-between align-items-start mb-1"><span class="badge bg-primary">${escapeHtml(p.jenisPendampingan)}</span><small class="text-muted">${escapeHtml(p.tanggal)} ${escapeHtml(p.waktu)}</small></div>
-        <div class="fw-bold">${escapeHtml(p.nama)} <span class="text-muted fw-normal small">(${escapeHtml(p.kelas)} • ${escapeHtml(p.kamar)})</span></div>
-        <div class="small text-secondary mb-1"><i class="bi bi-geo-alt"></i> ${escapeHtml(p.lokasi)}</div>
-        <p class="small mb-2">${escapeHtml(p.kondisi)}</p>
-        <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
-          <small class="text-muted text-truncate">Hasil: ${escapeHtml(p.tindakanHasil)}</small>
-          <button type="button" class="btn btn-success btn-sm py-0 px-2 flex-shrink-0" onclick="tampilkanLaporanDampingWA('${escapeHtml(p.idPendampingan)}')"><i class="bi bi-whatsapp"></i> Laporan WA</button>
+    $('list-pendampingan').innerHTML = items.length ? items.slice(0, 20).map(p => {
+      const adaFoto = p.fotoBase64_1 || p.fotoBase64_2 || p.linkFoto1 || p.linkFoto2;
+      return `
+        <div class="card card-custom p-3">
+          <div class="d-flex justify-content-between align-items-start mb-1">
+            <div>
+              <span class="badge bg-primary">${escapeHtml(p.jenisPendampingan)}</span>
+              ${adaFoto ? '<span class="badge bg-info text-dark ms-1"><i class="bi bi-camera"></i> Foto</span>' : ''}
+            </div>
+            <small class="text-muted">${escapeHtml(p.tanggal)} ${escapeHtml(p.waktu)}</small>
+          </div>
+          <div class="fw-bold">${escapeHtml(p.nama)} <span class="text-muted fw-normal small">(${escapeHtml(p.kelas)} • ${escapeHtml(p.kamar)})</span></div>
+          <div class="small text-secondary mb-1"><i class="bi bi-geo-alt"></i> ${escapeHtml(p.lokasi)}</div>
+          <p class="small mb-2">${escapeHtml(p.kondisi)}</p>
+          ${(p.fotoBase64_1 || p.fotoBase64_2) ? `
+            <div class="row g-2 mb-2">
+              ${p.fotoBase64_1 ? `<div class="col-6"><img src="${p.fotoBase64_1}" class="preview-thumb" style="max-height:110px;width:100%;" alt="Foto 1"><div class="text-muted" style="font-size:10px;">${escapeHtml(p.ketFoto1 || 'Foto 1')}</div></div>` : ''}
+              ${p.fotoBase64_2 ? `<div class="col-6"><img src="${p.fotoBase64_2}" class="preview-thumb" style="max-height:110px;width:100%;" alt="Foto 2"><div class="text-muted" style="font-size:10px;">${escapeHtml(p.ketFoto2 || 'Foto 2')}</div></div>` : ''}
+            </div>
+          ` : ''}
+          <div class="d-flex justify-content-between align-items-center pt-2 border-top gap-2">
+            <small class="text-muted text-truncate">Hasil: ${escapeHtml(p.tindakanHasil)}</small>
+            <div class="d-flex gap-1 flex-shrink-0">
+              <button type="button" class="btn btn-danger btn-sm py-0 px-2" onclick="bukaLaporanPendampinganKop('${escapeHtml(p.idPendampingan)}')"><i class="bi bi-file-earmark-pdf"></i> Cetak PDF</button>
+              <button type="button" class="btn btn-success btn-sm py-0 px-2" onclick="tampilkanLaporanDampingWA('${escapeHtml(p.idPendampingan)}')"><i class="bi bi-whatsapp"></i> WA</button>
+            </div>
+          </div>
         </div>
-      </div>
-    `).join('') : '<div class="text-center text-muted small py-3">Belum ada catatan pendampingan siswa.</div>';
+      `;
+    }).join('') : '<div class="text-center text-muted small py-3">Belum ada catatan pendampingan siswa.</div>';
   }
 
-  function openGenericWAModal(title, text) {
+  function openGenericWAModal(title, text, dampingIdForPdf = '') {
+    activeDampingPdfId = dampingIdForPdf;
     $('generic-wa-title').innerHTML = `<i class="bi bi-whatsapp"></i> ${escapeHtml(title)}`;
     $('generic-wa-preview').textContent = text;
+    $('btn-generic-wa-pdf').classList.toggle('d-none', !dampingIdForPdf);
     new bootstrap.Modal($('modalGenericWA')).show();
+  }
+
+  function bukaPdfDariGenericWA() {
+    if (!activeDampingPdfId) return;
+    bootstrap.Modal.getInstance($('modalGenericWA'))?.hide();
+    bukaLaporanPendampinganKop(activeDampingPdfId);
   }
 
   function tampilkanLaporanDampingWA(idPendampingan) {
     const p = (APP_DATA.pendampinganList || []).find(x => x.idPendampingan === idPendampingan);
     if (!p) return;
     const wali = APP_DATA.config?.namaWaliAsuh || 'Wali Asuh SRT 2';
+    const docLines = [];
+    if (p.linkFoto1) docLines.push(`Foto 1 (${p.ketFoto1 || 'Dokumentasi'}): ${p.linkFoto1}`);
+    if (p.linkFoto2) docLines.push(`Foto 2 (${p.ketFoto2 || 'Dokumentasi'}): ${p.linkFoto2}`);
+
     openGenericWAModal('Laporan Pendampingan (Siap Kirim WA)', [
       `*LAPORAN PENDAMPINGAN SISWA*`, `*SRT 2 KOTA SURABAYA*`, `---------------------------`,
       `Jenis : ${p.jenisPendampingan}`, `Nama Siswa : ${p.nama}`, `Kelas / Kamar : ${p.kelas} / ${p.kamar}`,
       `Hari / Tanggal : ${p.tanggal} (${p.waktu} WIB)`, `Lokasi : ${p.lokasi}`, ``,
       `*Kondisi / Kronologi:*`, p.kondisi, ``, `*Tindakan / Hasil:*`, p.tindakanHasil, ``,
-      `*Rencana Tindak Lanjut (RTL):*`, p.statusRtl || '-', ``, `Pelapor : ${wali}`
-    ].join('\n'));
+      `*Rencana Tindak Lanjut (RTL):*`, p.statusRtl || '-',
+      ...(docLines.length ? [``, `*Dokumentasi:*`, ...docLines] : []),
+      ``, `Pelapor : ${wali}`
+    ].join('\n'), p.idPendampingan);
+  }
+
+  function bukaLaporanPendampinganKop(idPendampingan) {
+    const p = (APP_DATA.pendampinganList || []).find(x => x.idPendampingan === idPendampingan);
+    if (!p) return;
+    const s = APP_DATA.siswa.find(x => x.id === p.idSiswa) || {};
+
+    const foto1Cell = p.fotoBase64_1
+      ? `<img src="${p.fotoBase64_1}" style="max-height:160px;max-width:100%;border-radius:6px;"><div class="mt-1"><strong>${escapeHtml(p.ketFoto1 || 'Dokumentasi Pendampingan 1')}</strong></div>`
+      : (p.linkFoto1 ? `<a href="${escapeHtml(p.linkFoto1)}" target="_blank">Lihat Foto 1</a><div>${escapeHtml(p.ketFoto1 || '')}</div>` : '<em class="text-muted">[Tidak ada foto dokumentasi]</em>');
+
+    const foto2Cell = p.fotoBase64_2
+      ? `<img src="${p.fotoBase64_2}" style="max-height:160px;max-width:100%;border-radius:6px;"><div class="mt-1"><strong>${escapeHtml(p.ketFoto2 || 'Dokumentasi Pendampingan 2')}</strong></div>`
+      : (p.linkFoto2 ? `<a href="${escapeHtml(p.linkFoto2)}" target="_blank">Lihat Foto 2</a><div>${escapeHtml(p.ketFoto2 || '')}</div>` : '<em class="text-muted">[Tidak ada foto dokumentasi]</em>');
+
+    const bodyHtml = `
+      <table class="table table-sm table-bordered mb-2">
+        <thead class="table-light text-center">
+          <tr><th style="width:50%;">A. IDENTITAS SISWA</th><th style="width:50%;">B. RINCIAN PELAKSANAAN PENDAMPINGAN</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <strong>Nama Lengkap:</strong> ${escapeHtml(s.nama || p.nama)}<br>
+              <strong>ID Siswa:</strong> ${escapeHtml(s.id || p.idSiswa)}<br>
+              <strong>Jenis Kelamin:</strong> ${escapeHtml(s.jk || '-')}<br>
+              <strong>Kelas / Kamar Asrama:</strong> ${escapeHtml(s.kelas || p.kelas)} / ${escapeHtml(s.kamar || p.kamar)}
+            </td>
+            <td>
+              <strong>Jenis Pendampingan:</strong> ${escapeHtml(p.jenisPendampingan)}<br>
+              <strong>Hari / Tanggal:</strong> ${escapeHtml(p.tanggal)}<br>
+              <strong>Waktu:</strong> ${escapeHtml(p.waktu)} WIB<br>
+              <strong>Lokasi / Tempat:</strong> ${escapeHtml(p.lokasi)}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="fw-bold mb-1">C. URAIAN KONDISI, HASIL & RENCANA TINDAK LANJUT</div>
+      <table class="table table-sm table-bordered mb-2">
+        <thead class="table-light text-center">
+          <tr><th style="width:35%;">Aspek Laporan</th><th style="width:65%;">Keterangan / Uraian</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Kondisi Siswa / Kronologi Pendampingan</strong></td><td>${escapeHtml(p.kondisi)}</td></tr>
+          <tr><td><strong>Tindakan / Diagnosa / Hasil Pendampingan</strong></td><td>${escapeHtml(p.tindakanHasil)}</td></tr>
+          <tr><td><strong>Rencana Tindak Lanjut (RTL)</strong></td><td>${escapeHtml(p.statusRtl || '-')}</td></tr>
+        </tbody>
+      </table>
+
+      <div class="fw-bold mb-1">D. DOKUMENTASI KEGIATAN PENDAMPINGAN</div>
+      <table class="table table-sm table-bordered text-center mb-2">
+        <thead class="table-light">
+          <tr><th style="width:50%;">Foto Dokumentasi 1</th><th style="width:50%;">Foto Dokumentasi 2</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="align-middle p-2">${foto1Cell}</td>
+            <td class="align-middle p-2">${foto2Cell}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="mb-2">Demikian laporan pendampingan siswa ini dibuat dengan sebenarnya sebagai bahan evaluasi pembinaan dan dokumentasi pengasuhan di Sekolah Rakyat Terintegrasi 2 Kota Surabaya.</p>
+    `;
+
+    showKopModal(
+      `Laporan Pendampingan Siswa - ${p.nama}`,
+      'LAPORAN PENDAMPINGAN SISWA',
+      '',
+      bodyHtml,
+      {
+        action: 'generateLaporanPendampinganPDF',
+        payload: {
+          idPendampingan: p.idPendampingan,
+          namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra',
+          nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '199603312026221001'
+        }
+      },
+      'Wali Asrama,',
+      'Wali Asuh Pendamping,'
+    );
   }
 
   // --- PERKEMBANGAN SISWA ---
   function handleFotoPerkembangan(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = img.width > 800 ? (800 / img.width) : 1;
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-        fotoPerkembanganBase64 = canvas.toDataURL('image/jpeg', 0.72);
-        $('pkb-foto-preview').src = fotoPerkembanganBase64;
-        $('pkb-foto-preview-wrap').classList.remove('d-none');
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    compressImageToDataUrl(file, dataUrl => {
+      fotoPerkembanganBase64 = dataUrl;
+      $('pkb-foto-preview').src = fotoPerkembanganBase64;
+      $('pkb-foto-preview-wrap').classList.remove('d-none');
+    });
   }
 
   function hapusFotoPerkembangan() {
@@ -1237,7 +1428,7 @@
         periodeEvaluasi: $('pkb-periode').value, aspekPerkembangan: $('pkb-aspek').value, statusCapaian: $('pkb-status').value,
         indikatorPerilaku: val('pkb-indikator'), catatanPerkembangan: val('pkb-catatan'), tindakLanjutWaliAsuh: val('pkb-rtl'),
         namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra',
-        nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '-', fotoBase64: fotoPerkembanganBase64
+        nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '199603312026221001', fotoBase64: fotoPerkembanganBase64
       });
       ['pkb-indikator', 'pkb-catatan', 'pkb-rtl'].forEach(id => setVal(id, ''));
       hapusFotoPerkembangan();
@@ -1287,10 +1478,10 @@
     openGenericWAModal('Ringkasan Perkembangan Siswa (WA)', lines.join('\n'));
   }
 
-  function showKopModal(title, judulKop, subjudulKop, innerHtml, pdfContext) {
+  function showKopModal(title, judulKop, subjudulKop, innerHtml, pdfContext, leftSignRole = 'Kepala Sekolah', rightSignRole = 'Wali Asuh Pembimbing') {
     serverPdfActionContext = pdfContext;
     $('modal-kop-title').innerText = title;
-    $('modal-kop-body').innerHTML = `<div id="printable-kop-area" class="small">${kopHeaderHtml(judulKop, subjudulKop)}${innerHtml}${signatureBlockHtml()}</div>`;
+    $('modal-kop-body').innerHTML = `<div id="printable-kop-area" class="small">${kopHeaderHtml(judulKop, subjudulKop)}${innerHtml}${signatureBlockHtml(leftSignRole, rightSignRole)}</div>`;
     new bootstrap.Modal($('modalLaporanKop')).show();
   }
 
@@ -1321,7 +1512,7 @@
         <tr><td><strong>Total Catatan</strong></td><td>: ${items.length} catatan</td></tr>
       </table>
       <table class="table table-sm table-bordered"><thead class="table-light"><tr><th>No</th><th>Tanggal</th><th>Aspek</th><th>Catatan & Foto</th><th>RTL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`,
-      { action: 'generateLaporanPerkembanganPDF', payload: { idSiswa: s.id, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '-' } }
+      { action: 'generateLaporanPerkembanganPDF', payload: { idSiswa: s.id, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '199603312026221001' } }
     );
   }
 
@@ -1350,7 +1541,7 @@
         <tr><td><strong>Jumlah Catatan</strong></td><td>: ${items.length} catatan</td></tr>
       </table>
       <table class="table table-sm table-bordered"><thead class="table-light"><tr><th>No</th><th>Tanggal/Jam</th><th>Jenis & Kategori</th><th>Kronologi</th><th>Tindakan & RTL</th></tr></thead><tbody>${rowsHtml}</tbody></table>`,
-      { action: 'generateLaporanRekapKasusPDF', payload: { idSiswa, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '-' } }
+      { action: 'generateLaporanRekapKasusPDF', payload: { idSiswa, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '199603312026221001' } }
     );
   }
 
@@ -1495,7 +1686,7 @@
       items.length > 1 ? 'LAPORAN REKAPITULASI GABUNGAN KESEHATAN MENTAL SISWA' : 'LAPORAN ASESMEN DAN PEMANTAUAN KESEHATAN MENTAL SISWA',
       'Ringkasan Hasil Skrining & Evaluasi Pendampingan Otomatis',
       blocksHtml,
-      { action: 'generateLaporanAsesmenMentalPDF', payload: { idAsesmenList: ids, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '-' } }
+      { action: 'generateLaporanAsesmenMentalPDF', payload: { idAsesmenList: ids, namaWaliAsuh: APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: APP_DATA.config?.nipWaliAsuh || '199603312026221001' } }
     );
   }
 
@@ -1522,7 +1713,7 @@
       e4DukunganPendamping: val('aa-e4'), f1HobiMinatBakat: val('aa-f1'), f2HarapanPengasuhan: val('aa-f2'),
       f3KebutuhanTarget: val('aa-f3'), g1KesanKomunikasi: val('aa-g1'), g2KekuatanPotensiObs: val('aa-g2'),
       g3PerhatianTindakLanjut: val('aa-g3'), h1KekuatanPotensi: val('aa-h1'), h2KebutuhanRencana: val('aa-h2'),
-      namaPewawancara: val('aa-pewawancara'), nipPewawancara: APP_DATA.config?.nipWaliAsuh || '-'
+      namaPewawancara: val('aa-pewawancara'), nipPewawancara: APP_DATA.config?.nipWaliAsuh || '199603312026221001'
     };
   }
 
@@ -1606,7 +1797,7 @@
       'FORMULIR ASSESSMENT ANAK ASUH',
       'Wawancara Awal dan Pemetaan Kebutuhan Anak',
       bodyHtml,
-      { action: 'generateLaporanAsesmenAnakAsuhPDF', payload: { idAsesmenAnak: item.idAsesmenAnak, namaWaliAsuh: item.namaPewawancara || APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: item.nipPewawancara || APP_DATA.config?.nipWaliAsuh || '-' } }
+      { action: 'generateLaporanAsesmenAnakAsuhPDF', payload: { idAsesmenAnak: item.idAsesmenAnak, namaWaliAsuh: item.namaPewawancara || APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra', nipWaliAsuh: item.nipPewawancara || APP_DATA.config?.nipWaliAsuh || '199603312026221001' } }
     );
   }
 
@@ -1627,17 +1818,27 @@
     `;
   }
 
-  function signatureBlockHtml() {
+  function signatureBlockHtml(leftRole = 'Kepala Sekolah', rightRole = 'Wali Asuh Pembimbing') {
     const wali = APP_DATA.config?.namaWaliAsuh || 'Eka Nugraha Perdana Putra';
-    const nipWali = APP_DATA.config?.nipWaliAsuh || '-';
+    const nipWali = APP_DATA.config?.nipWaliAsuh || '199603312026221001';
     const ks = APP_DATA.config?.namaKepalaSekolah || 'Prapti Wardani, M.Pd';
     const nipKs = APP_DATA.config?.nipKepalaSekolah || '197203172008012006';
     const tgl = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    const isWaliAsrama = leftRole.toLowerCase().includes('wali asrama');
+
     return `
       <table class="table table-borderless small mt-4 text-center" style="page-break-inside:avoid;">
         <tr>
-          <td style="width:50%;">Mengetahui,<br>Kepala Sekolah<br><br><br><strong><u>${escapeHtml(ks)}</u></strong><br>NIP. ${escapeHtml(nipKs)}</td>
-          <td style="width:50%;">Surabaya, ${escapeHtml(tgl)}<br>Wali Asuh Pembimbing<br><br><br><strong><u>${escapeHtml(wali)}</u></strong><br>NIPPPK. ${escapeHtml(nipWali)}</td>
+          <td style="width:50%;">
+            Mengetahui,<br>${escapeHtml(leftRole)}<br><br><br>
+            ${isWaliAsrama
+              ? `_____________________________<br>NIP/NIPPPK. ....................................`
+              : `<strong><u>${escapeHtml(ks)}</u></strong><br>NIP. ${escapeHtml(nipKs)}`}
+          </td>
+          <td style="width:50%;">
+            Surabaya, ${escapeHtml(tgl)}<br>${escapeHtml(rightRole)}<br><br><br>
+            <strong><u>${escapeHtml(wali)}</u></strong><br>NIPPPK. ${escapeHtml(nipWali)}
+          </td>
         </tr>
       </table>
     `;
